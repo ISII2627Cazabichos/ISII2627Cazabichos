@@ -42,29 +42,7 @@ namespace AppForSEII.API.Controllers
                 return NotFound();
             }
 
-            var resultado = new EncargoDetalleDTO(
-                encargo.Id,
-                encargo.FechaEncargo,
-                encargo.NombreCliente,
-                encargo.ApellidosCliente,
-                encargo.DireccionEnvio,
-                encargo.NumeroTelefono,
-                encargo.Descripcion,
-                encargo.PrecioTotal,
-                encargo.MetodoPago.ToString(),
-                encargo.LineasEncargo.Select(l => new EncargoItemDTO(
-                    l.Id,
-                    l.Pieza.Id,
-                    l.Pieza.Nombre,
-                    l.Pieza.Categoria.ToString(),
-                    l.Pieza.Peso,
-                    l.MaterialSeleccionado.Id,
-                    l.MaterialSeleccionado.Nombre,
-                    l.Cantidad,
-                    l.PrecioUnidad,
-                    l.Subtotal
-                )).ToList()
-            );
+            var resultado = new EncargoDetalleDTO(encargo);
 
             return Ok(resultado);
         }
@@ -164,16 +142,16 @@ namespace AppForSEII.API.Controllers
 
             // Guardar el encargo
             _context.EncargoImpresiones.Add(encargo);
-
             await _context.SaveChangesAsync();
 
-            _logger.LogInformation(
-                $"Encargo {encargo.Id} creado correctamente.");
+            _logger.LogInformation($"Encargo {encargo.Id} creado correctamente.");
+
+            var encargoDetalleDTO = new EncargoDetalleDTO(encargo);
 
             return CreatedAtAction(
                 nameof(GetEncargo),
                 new { id = encargo.Id },
-                new { id = encargo.Id }
+                encargoDetalleDTO
             );
         }
     }

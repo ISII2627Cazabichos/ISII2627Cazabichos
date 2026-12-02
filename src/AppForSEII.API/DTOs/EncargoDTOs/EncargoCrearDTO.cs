@@ -7,23 +7,23 @@ namespace AppForSEII.API.DTOs.EncargoDTOs
     public class EncargoCrearDTO
     {
         [Required]
-        public string ClienteId { get; set; } = string.Empty;
+        public string ClienteId { get; set; } 
 
         [Required]
         [StringLength(50)]
-        public string NombreCliente { get; set; } = string.Empty;
+        public string NombreCliente { get; set; } 
 
         [Required]
         [StringLength(50)]
-        public string ApellidosCliente { get; set; } = string.Empty;
+        public string ApellidosCliente { get; set; } 
 
         [Required]
         [StringLength(200)]
-        public string DireccionEnvio { get; set; } = string.Empty;
+        public string DireccionEnvio { get; set; } 
 
         [Required]
         [StringLength(20)]
-        public string NumeroTelefono { get; set; } = string.Empty;
+        public string NumeroTelefono { get; set; } 
 
         [StringLength(1000)]
         public string? Descripcion { get; set; }
@@ -35,6 +35,27 @@ namespace AppForSEII.API.DTOs.EncargoDTOs
         [MinLength(1)]
         public IList<LineaEncargoCrearDTO> LineasEncargo { get; set; }
             = new List<LineaEncargoCrearDTO>();
+
+
+        public override bool Equals(object? obj)
+        {
+        return obj is EncargoCrearDTO dto &&
+               ClienteId == dto.ClienteId &&
+               NombreCliente == dto.NombreCliente &&
+               ApellidosCliente == dto.ApellidosCliente &&
+               DireccionEnvio == dto.DireccionEnvio &&
+               NumeroTelefono == dto.NumeroTelefono &&
+               Descripcion == dto.Descripcion &&
+               MetodoPago == dto.MetodoPago &&
+               LineasEncargo.SequenceEqual(dto.LineasEncargo);
+        }
+
+        public override int GetHashCode()
+        {
+        return HashCode.Combine(
+            ClienteId, NombreCliente, ApellidosCliente,
+            DireccionEnvio, NumeroTelefono, Descripcion, MetodoPago);
+        }
     }
 
     public class LineaEncargoCrearDTO
@@ -48,4 +69,5 @@ namespace AppForSEII.API.DTOs.EncargoDTOs
         [Range(1, int.MaxValue)]
         public int Cantidad { get; set; }
     }
+
 }

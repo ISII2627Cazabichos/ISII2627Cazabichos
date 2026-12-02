@@ -125,7 +125,7 @@ public class GetEncargo_test : AppForSEII4SqliteUT
             "600000000",
             "Encargo de prueba",
             10m,
-            "Tarjeta",
+            MetodoPago.TarjetaCredito,
             new List<EncargoItemDTO>
             {
                 new EncargoItemDTO(
@@ -143,18 +143,6 @@ public class GetEncargo_test : AppForSEII4SqliteUT
             }
         );
 
-        var expectedLinea = expectedDTO.LineasEncargo[0];
-        var actualLinea = actualDTO.LineasEncargo[0];
-
-        Assert.Equal(expectedLinea.Id, actualLinea.Id);
-        Assert.Equal(expectedLinea.PiezaId, actualLinea.PiezaId);
-        Assert.Equal(expectedLinea.NombrePieza, actualLinea.NombrePieza);
-        Assert.Equal(expectedLinea.Categoria, actualLinea.Categoria);
-        Assert.Equal(expectedLinea.Peso, actualLinea.Peso);
-        Assert.Equal(expectedLinea.MaterialId, actualLinea.MaterialId);
-        Assert.Equal(expectedLinea.NombreMaterial, actualLinea.NombreMaterial);
-        Assert.Equal(expectedLinea.Cantidad, actualLinea.Cantidad);
-        Assert.Equal(expectedLinea.PrecioUnidad, actualLinea.PrecioUnidad);
-        Assert.Equal(expectedLinea.Subtotal, actualLinea.Subtotal);
+        Assert.Equal(expectedDTO, actualDTO);
     }
 }

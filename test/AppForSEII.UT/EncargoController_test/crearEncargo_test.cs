@@ -75,47 +75,64 @@ namespace AppForSEII.UT.EncargoController_test
                 NullLogger<EncargoController>.Instance);
         }
 
-        private static EncargoCrearDTO CrearDTO(
-            string clienteId,
-            int piezaId,
-            int materialId,
-            int cantidad)
+
+        public static IEnumerable<object[]> CasosDePruebaPara_CrearEncargo_test()
         {
-            return new EncargoCrearDTO
+            var encargoClienteInexistente = new EncargoCrearDTO
             {
-                ClienteId = clienteId,
-                NombreCliente = "Daniel",
-                ApellidosCliente = "Balan",
-                DireccionEnvio = "Calle Mayor 1",
-                NumeroTelefono = "600123456",
-                Descripcion = "Encargo de prueba",
-                MetodoPago = MetodoPago.TarjetaCredito,
+                ClienteId = "clienteFake",
                 LineasEncargo = new List<LineaEncargoCrearDTO>
                 {
                     new LineaEncargoCrearDTO
                     {
-                        PiezaId = piezaId,
-                        MaterialId = materialId,
-                        Cantidad = cantidad
+                        PiezaId = 1,
+                        MaterialId = 1,
+                        Cantidad = 2
                     }
                 }
             };
-        }
 
-        public static IEnumerable<object[]>
-            CasosDePruebaPara_CrearEncargo_test()
-        {
-            var encargoClienteInexistente =
-                CrearDTO("clienteFake", 1, 1, 2);
+            var encargoPiezaInexistente = new EncargoCrearDTO
+            {
+                ClienteId = _clienteId,
+                LineasEncargo = new List<LineaEncargoCrearDTO>
+                {
+                    new LineaEncargoCrearDTO
+                    {
+                        PiezaId = 999,
+                        MaterialId = 1,
+                        Cantidad = 2
+                    }
+                }
+            };
 
-            var encargoPiezaInexistente =
-                CrearDTO(_clienteId, 999, 1, 2);
+            var encargoMaterialInexistente = new EncargoCrearDTO
+            {
+                ClienteId = _clienteId,
+                LineasEncargo = new List<LineaEncargoCrearDTO>
+                {
+                    new LineaEncargoCrearDTO
+                    {
+                        PiezaId = 1,
+                        MaterialId = 999,
+                        Cantidad = 2
+                    }
+                }
+            };
 
-            var encargoMaterialInexistente =
-                CrearDTO(_clienteId, 1, 999, 2);
-
-            var encargoMaterialNoValido =
-                CrearDTO(_clienteId, 1, 2, 2);
+            var encargoMaterialNoValido = new EncargoCrearDTO
+            {
+                ClienteId = _clienteId,
+                LineasEncargo = new List<LineaEncargoCrearDTO>
+                {
+                    new LineaEncargoCrearDTO
+                    {
+                        PiezaId = 1,
+                        MaterialId = 2,
+                        Cantidad = 2
+                    }
+                }
+            };
 
             return new List<object[]>
             {
@@ -125,21 +142,18 @@ namespace AppForSEII.UT.EncargoController_test
                     "El cliente indicado no existe.",
                     false
                 },
-
                 new object[]
                 {
                     encargoPiezaInexistente,
                     "No existe la pieza con id 999.",
                     false
                 },
-
                 new object[]
                 {
                     encargoMaterialInexistente,
                     "No existe el material con id 999.",
                     false
                 },
-
                 new object[]
                 {
                     encargoMaterialNoValido,
@@ -181,6 +195,7 @@ namespace AppForSEII.UT.EncargoController_test
             }
         }
 
+        
         [Fact]
         [Trait("Database", "WithoutFixture")]
         [Trait("LevelTesting", "Unit Testing")]
@@ -189,51 +204,64 @@ namespace AppForSEII.UT.EncargoController_test
             // Arrange
             var controller = CreateController();
 
-            var encargoDTO = CrearDTO(
-                _clienteId,
+            var encargoDTO = new EncargoCrearDTO
+            {
+                ClienteId = _clienteId,
+                NombreCliente = "Daniel",
+                ApellidosCliente = "Balan",
+                DireccionEnvio = "Calle Mayor 1",
+                NumeroTelefono = "600000000",
+                Descripcion = "Encargo de prueba",
+                MetodoPago = default,
+                LineasEncargo = new List<LineaEncargoCrearDTO>
+                {
+                    new LineaEncargoCrearDTO
+                    {
+                        PiezaId = 1,
+                        MaterialId = 1,
+                        Cantidad = 2
+                    }
+                }
+            };
+    
+            var expectedDTO = new EncargoDetalleDTO(
                 1,
-                1,
-                2);
+                DateTime.Now,
+                "Daniel",
+                "Balan",
+                "Calle Mayor 1",
+                "600000000",
+                "Encargo de prueba",
+                10m,
+                default,
+                new List<EncargoItemDTO>
+                {
+                    new EncargoItemDTO(
+                        1,
+                        1,
+                        "Adorno",
+                        "Decoracion",
+                        100m,
+                        1,
+                        "PLA",
+                        2,
+                        5m,
+                        10m
+                    )
+                }
+            );
 
             // Act
             var result = await controller.CrearEncargo(encargoDTO);
 
             // Assert
-            var createdResult =
-                Assert.IsType<CreatedAtActionResult>(result);
+            var createdResult = Assert.IsType<CreatedAtActionResult>(result);
+            var actualDTO = Assert.IsType<EncargoDetalleDTO>(createdResult.Value);
 
-            Assert.Equal(
-                nameof(EncargoController.GetEncargo),
-                createdResult.ActionName);
+            expectedDTO.FechaEncargo = actualDTO.FechaEncargo;
 
-            Assert.NotNull(createdResult.RouteValues);
-            Assert.Equal(1, createdResult.RouteValues["id"]);
-
-            // Comprobar que se ha guardado correctamente en SQLite
-            var encargoCreado = await _context.EncargoImpresiones
-                .Include(e => e.LineasEncargo)
-                .FirstOrDefaultAsync(e => e.Id == 1);
-
-            Assert.NotNull(encargoCreado);
-
-            Assert.Equal("Daniel", encargoCreado.NombreCliente);
-            Assert.Equal("Balan", encargoCreado.ApellidosCliente);
-            Assert.Equal("Calle Mayor 1", encargoCreado.DireccionEnvio);
-            Assert.Equal("600123456", encargoCreado.NumeroTelefono);
-            Assert.Equal("Encargo de prueba", encargoCreado.Descripcion);
-            Assert.Equal(MetodoPago.TarjetaCredito, encargoCreado.MetodoPago);
-
-            Assert.Equal(10.00m, encargoCreado.PrecioTotal);
-
-            Assert.Single(encargoCreado.LineasEncargo);
-
-            var linea = encargoCreado.LineasEncargo[0];
-
-            Assert.Equal(1, linea.PiezaId);
-            Assert.Equal(1, linea.MaterialSeleccionadoId);
-            Assert.Equal(2, linea.Cantidad);
-            Assert.Equal(5.00m, linea.PrecioUnidad);
-            Assert.Equal(10.00m, linea.Subtotal);
+            Assert.Equal(expectedDTO, actualDTO);
         }
+  
     }
 }

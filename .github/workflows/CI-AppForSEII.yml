@@ -1,0 +1,102 @@
+# This workflow uses actions that are not certified by GitHub.
+# They are provided by a third-party and are governed by
+# separate terms of service, privacy policy, and support
+# documentation.
+
+# This workflow will build, test, sign and package a WPF or Windows Forms desktop application
+# built on .NET Core.
+# To learn how to migrate your existing application to .NET Core,
+# refer to https://docs.microsoft.com/en-us/dotnet/desktop-wpf/migration/convert-project-from-net-framework
+#
+# To configure this workflow:
+#
+# 1. Configure environment variables
+# GitHub sets default environment variables for every workflow run.
+# Replace the variables relative to your project in the "env" section below.
+#
+# 2. Signing
+# Generate a signing certificate in the Windows Application
+# Packaging Project or add an existing signing certificate to the project.
+# Next, use PowerShell to encode the .pfx file using Base64 encoding
+# by running the following Powershell script to generate the output string:
+#
+# $pfx_cert = Get-Content '.\SigningCertificate.pfx' -Encoding Byte
+# [System.Convert]::ToBase64String($pfx_cert) | Out-File 'SigningCertificate_Encoded.txt'
+#
+# Open the output file, SigningCertificate_Encoded.txt, and copy the
+# string inside. Then, add the string to the repo as a GitHub secret
+# and name it "Base64_Encoded_Pfx."
+# For more information on how to configure your signing certificate for
+# this workflow, refer to https://github.com/microsoft/github-actions-for-desktop-apps#signing
+#
+# Finally, add the signing certificate password to the repo as a secret and name it "Pfx_Key".
+# See "Build the Windows Application Packaging project" below to see how the secret is used.
+#
+# For more information on GitHub Actions, refer to https://github.com/features/actions
+# For a complete CI/CD sample to get started with GitHub Action workflows for Desktop Applications,
+# refer to https://github.com/microsoft/github-actions-for-desktop-apps
+
+
+# Continuous Integration - AppForSEII
+# Software Engineering II - Course 2026/27
+
+name: CI-AppForSEII
+
+on:
+  push:
+    branches:
+      - development
+  pull_request:
+    branches:
+      - development
+
+env:
+  API: ./src/AppForSEII.API/AppForSEII.API.csproj
+  WEB: ./src/AppForSEII.Web/AppForSEII.Web.csproj
+  UT: ./test/AppForSEII4SqliteUT/AppForSEII4SqliteUT.csproj
+  UIT: ./test/AppForSEII.UIT/AppForSEII.UIT.csproj
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Download repository code
+      - name: Check out repository code
+        uses: actions/checkout@v4
+
+      # 2. Configure .NET 10
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      # 3. Restore dependencies
+      - name: Restore dependencies
+        run: |
+          dotnet restore ${{ env.API }}
+          dotnet restore ${{ env.WEB }}
+          dotnet restore ${{ env.UT }}
+          dotnet restore ${{ env.UIT }}
+
+      # 4. Build projects
+      - name: Build the solution
+        run: |
+          dotnet build ${{ env.API }} --configuration Release --no-restore
+          dotnet build ${{ env.WEB }} --configuration Release --no-restore
+          dotnet build ${{ env.UT }} --configuration Release --no-restore
+          dotnet build ${{ env.UIT }} --configuration Release --no-restore
+
+      # 5. Run unit tests and generate report
+      - name: Run unit tests with report
+        run: dotnet test ${{ env.UT }} --configuration Release --no-build --logger "trx;LogFileName=TestResults.trx"
+
+      # 6. Upload test results
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TestResults
+          path: ./test/AppForSEII4SqliteUT/TestResults/TestResults.trx
+          if-no-files-found: warn
+

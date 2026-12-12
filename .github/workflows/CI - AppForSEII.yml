@@ -48,10 +48,10 @@ on:
       - development
 
 env:
-  API: ./src/appforseii.api/AppForSEII.API.csproj
-  WEB: ./src/appforseii.web/AppForSEII.Web.csproj
-  UT: ./test/appforseii.ut/AppForSEII.UT.csproj
-  UIT: ./test/appforseii.uit/AppForSEII.UIT.csproj
+  API: ./src/AppForSEII.API/AppForSEII.API.csproj
+  WEB: ./src/AppForSEII.WEB/AppForSEII.Web.csproj
+  UT: ./test/AppForSEII.UT/AppForSEII.UT.csproj
+  UIT: ./test/AppForSEII.UIT/AppForSEII.UIT.csproj
 
 jobs:
   build:

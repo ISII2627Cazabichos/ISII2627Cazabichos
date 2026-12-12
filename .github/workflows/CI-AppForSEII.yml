@@ -50,16 +50,17 @@ on:
     branches:
       - development
 
-env:
-  API: ./src/AppForSEII.API/AppForSEII.API.csproj
-  WEB: ./src/AppForSEII.Web/AppForSEII.Web.csproj
-  UT: ./test/AppForSEII4SqliteUT/AppForSEII4SqliteUT.csproj
-  UIT: ./test/AppForSEII.UIT/AppForSEII.UIT.csproj
+
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
+    env:
+      API: ./src/AppForSEII.API/AppForSEII.API.csproj
+      WEB: ./src/AppForSEII.Web/AppForSEII.Web.csproj
+      UT: ./test/AppForSEII4SqliteUT/AppForSEII4SqliteUT.csproj
+      UIT: ./test/AppForSEII.UIT/AppForSEII.UIT.csproj
+      
     steps:
       # 1. Download repository code
       - name: Check out repository code

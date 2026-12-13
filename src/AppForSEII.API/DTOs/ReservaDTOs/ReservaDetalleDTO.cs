@@ -10,7 +10,8 @@ public class ReservaDetalleDTO
         string direccionFacturacion,
         decimal precioTotal,
         string metodoPago,
-        IList<ReservaItemDTO> lineasReserva)
+        IList<ReservaItemDTO> lineasReserva,
+        string clienteId)
     {
         Id = id;
         FechaReserva = fechaReserva;
@@ -20,6 +21,7 @@ public class ReservaDetalleDTO
         PrecioTotal = precioTotal;
         MetodoPago = metodoPago;
         LineasReserva = lineasReserva;
+        ClienteId = clienteId;
     }
 
     public int Id { get; set; }
@@ -30,6 +32,7 @@ public class ReservaDetalleDTO
     public decimal PrecioTotal { get; set; }
     public string MetodoPago { get; set; }
     public IList<ReservaItemDTO> LineasReserva { get; set; }
+    public string ClienteId { get; set; }
 
     public override bool Equals(object? obj)
     {
@@ -41,9 +44,10 @@ public class ReservaDetalleDTO
                DireccionFacturacion == dto.DireccionFacturacion &&
                PrecioTotal == dto.PrecioTotal &&
                MetodoPago == dto.MetodoPago &&
+               ClienteId == dto.ClienteId &&
                LineasReserva.SequenceEqual(dto.LineasReserva);
     }
 
     public override int GetHashCode() =>
-        HashCode.Combine(Id, FechaReserva, NombreCliente, ApellidosCliente, DireccionFacturacion, PrecioTotal, MetodoPago);
+        HashCode.Combine(Id, FechaReserva, NombreCliente, ApellidosCliente, DireccionFacturacion, MetodoPago, ClienteId, LineasReserva.Count);
 }

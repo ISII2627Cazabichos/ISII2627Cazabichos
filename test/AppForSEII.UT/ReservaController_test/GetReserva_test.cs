@@ -79,8 +79,10 @@ public class GetReserva_test : AppForSEII4SqliteUT
             "PayPal",
             new List<ReservaItemDTO>
             {
-                new(1, 4, "Elegoo", "Mars 4", "DosHoras", 10m)
-            });
+                new(1, 4, "Elegoo", "Mars 4", "Resina", "Modelos detallados",
+                    0.25m, 5m, "DosHoras", 10m)
+            },
+            "cliente-detalle");
         Assert.Equal(expected, actual);
     }
 }

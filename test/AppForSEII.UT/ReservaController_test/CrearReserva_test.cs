@@ -146,9 +146,12 @@ public class CrearReserva_test : AppForSEII4SqliteUT
             "TarjetaCredito",
             new List<ReservaItemDTO>
             {
-                new(actual.LineasReserva[0].Id, 5, "Prusa", "Mini+", "UnaHora", 4m),
-                new(actual.LineasReserva[1].Id, 8, "Bambu Lab", "A1", "DosHoras", 14m)
-            });
+                new(actual.LineasReserva[0].Id, 5, "Prusa", "Mini+", "Filamento",
+                    "Formato compacto", 0.18m, 4m, "UnaHora", 4m),
+                new(actual.LineasReserva[1].Id, 8, "Bambu Lab", "A1", "Filamento",
+                    "Uso doméstico", 0.22m, 7m, "DosHoras", 14m)
+            },
+            "cliente-creacion");
         Assert.Equal(expected, actual);
         Assert.Equal(1, await _context.ReservasImpresora.CountAsync());
         Assert.Equal(2, await _context.LineasReserva.CountAsync());

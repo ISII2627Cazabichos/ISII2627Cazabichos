@@ -1,0 +1,80 @@
+@page "/encargos/detalleencargo"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+
+@inject AppForSEIIAPIClient apiservice
+@inject ILogger<DetalleEncargo> logger
+
+@attribute [Authorize]
+
+<h3>Encargo realizado</h3>
+
+@if (encargo == null)
+{
+    <p id="MessageError">@error</p>
+}
+else
+{
+    <table class="table table-borderless table-sm">
+        <tr><th>Nombre y apellidos</th><td id="NombreApellidos">@encargo.NombreCliente @encargo.ApellidosCliente</td></tr>
+        <tr><th>Dirección de envío</th><td id="DireccionEnvio">@encargo.DireccionEnvio</td></tr>
+        <tr><th>Número de teléfono</th><td id="NumeroTelefono">@encargo.NumeroTelefono</td></tr>
+        <tr><th>Método de pago</th><td id="MetodoPago">@encargo.MetodoPago</td></tr>
+        <tr><th>Fecha del encargo</th><td id="FechaEncargo">@encargo.FechaEncargo.ToString("dd/MM/yyyy HH:mm:ss")</td></tr>
+        <tr><th>Descripción</th><td id="Descripcion">@encargo.Descripcion</td></tr>
+    </table>
+
+    <h4>Piezas encargadas</h4>
+    <table class="table" id="PiezasEncargadas">
+        <thead>
+            <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">Material</th>
+                <th scope="col">Cantidad</th>
+                <th scope="col">Precio por unidad</th>
+                <th scope="col">Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (EncargoItemDTO item in encargo.LineasEncargo ?? new List<EncargoItemDTO>())
+            {
+                <tr id="EncargoItem_@item.NombrePieza">
+                    <td>@item.NombrePieza</td>
+                    <td>@item.NombreMaterial</td>
+                    <td>@item.Cantidad</td>
+                    <td>@item.PrecioUnidad.ToString("F2") €</td>
+                    <td>@item.Subtotal.ToString("F2") €</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row" colspan="4" class="text-end">Precio total</th>
+                <td id="TotalPrice">@encargo.PrecioTotal.ToString("F2") €</td>
+            </tr>
+        </tfoot>
+    </table>
+}
+
+@code {
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public int EncargoID { get; set; }
+
+    private EncargoDetalleDTO? encargo;
+    private string error = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            encargo = await apiservice.GetEncargoAsync(EncargoID);
+        }
+        catch (ApiException ex)
+        {
+            encargo = null;
+            error = $"Error! No existe ningún encargo con id={EncargoID}";
+            logger.LogError($"Error in GetEncargoAsync. Code: {ex.StatusCode} Message: {ex.Message}");
+        }
+    }
+}

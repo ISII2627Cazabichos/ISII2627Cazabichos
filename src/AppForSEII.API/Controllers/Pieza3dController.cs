@@ -10,14 +10,14 @@ namespace AppForSEII.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class PiezasController : ControllerBase
+    public class Pieza3dController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
-        private readonly ILogger<PiezasController> _logger;
+        private readonly ILogger<Pieza3dController> _logger;
 
-        public PiezasController(
+        public Pieza3dController(
             ApplicationDbContext context,
-            ILogger<PiezasController> logger)
+            ILogger<Pieza3dController> logger)
         {
             _context = context;
             _logger = logger;
@@ -44,28 +44,35 @@ namespace AppForSEII.API.Controllers
 
             foreach (var pieza in piezasQuery)
             {
-                var materialSeleccionado = pieza.MaterialesValidos
+                // Materiales válidos con stock suficiente, del más barato al más caro
+                var opciones = pieza.MaterialesValidos
                     .Where(pm => pm.Material.StockGramos >= pieza.Peso)
                     .OrderBy(pm => pm.Material.PrecioPorGramo)
-                    .FirstOrDefault();
+                    .Select(pm => new MaterialOpcionDTO(
+                        pm.Material.Id,
+                        pm.Material.Nombre,
+                        pieza.Peso * pm.Material.PrecioPorGramo))
+                    .ToList();
 
-                if (materialSeleccionado == null)
+                if (opciones.Count == 0)
                 {
                     _logger.LogWarning(
                         $"No valid material with sufficient stock for piece: {pieza.Nombre}");
                     continue;
                 }
 
-                decimal precioUnitario =
-                    pieza.Peso * materialSeleccionado.Material.PrecioPorGramo;
+                // Flujo alternativo 2.1: material por defecto = el más económico disponible
+                var porDefecto = opciones[0];
 
                 resultadoLista.Add(new Pieza3dParaEncargarDTO(
                     pieza.Id,
                     pieza.Nombre,
                     pieza.Categoria.ToString(),
                     pieza.Peso,
-                    materialSeleccionado.Material.Nombre,
-                    precioUnitario
+                    porDefecto.Id,
+                    porDefecto.Nombre,
+                    porDefecto.PrecioUnidad,
+                    opciones
                 ));
             }
 

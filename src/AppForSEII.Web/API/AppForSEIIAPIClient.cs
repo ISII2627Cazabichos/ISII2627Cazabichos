@@ -74,12 +74,12 @@ namespace AppForSEII.Web.API
 
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task CrearEncargoAsync(EncargoCrearDTO body);
+        System.Threading.Tasks.Task<EncargoDetalleDTO> CrearEncargoAsync(EncargoCrearDTO body);
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task CrearEncargoAsync(EncargoCrearDTO body, System.Threading.CancellationToken cancellationToken);
+        System.Threading.Tasks.Task<EncargoDetalleDTO> CrearEncargoAsync(EncargoCrearDTO body, System.Threading.CancellationToken cancellationToken);
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -643,7 +643,7 @@ namespace AppForSEII.Web.API
 
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task CrearEncargoAsync(EncargoCrearDTO body)
+        public virtual System.Threading.Tasks.Task<EncargoDetalleDTO> CrearEncargoAsync(EncargoCrearDTO body)
         {
             return CrearEncargoAsync(body, System.Threading.CancellationToken.None);
         }
@@ -651,7 +651,7 @@ namespace AppForSEII.Web.API
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task CrearEncargoAsync(EncargoCrearDTO body, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<EncargoDetalleDTO> CrearEncargoAsync(EncargoCrearDTO body, System.Threading.CancellationToken cancellationToken)
         {
             var client_ = _httpClient;
             var disposeClient_ = false;
@@ -664,6 +664,7 @@ namespace AppForSEII.Web.API
                     content_.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/json");
                     request_.Content = content_;
                     request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
 
                     var urlBuilder_ = new System.Text.StringBuilder();
                     if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
@@ -695,7 +696,12 @@ namespace AppForSEII.Web.API
                         var status_ = (int)response_.StatusCode;
                         if (status_ == 201)
                         {
-                            return;
+                            var objectResponse_ = await ReadObjectResponseAsync<EncargoDetalleDTO>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
                         }
                         else
                         if (status_ == 400)
@@ -926,8 +932,8 @@ namespace AppForSEII.Web.API
 
                     var urlBuilder_ = new System.Text.StringBuilder();
                     if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
-                    // Operation Path: "api/Piezas/GetPiezasParaEncargar"
-                    urlBuilder_.Append("api/Piezas/GetPiezasParaEncargar");
+                    // Operation Path: "api/Pieza3d/GetPiezasParaEncargar"
+                    urlBuilder_.Append("api/Pieza3d/GetPiezasParaEncargar");
                     urlBuilder_.Append('?');
                     if (nombrePieza != null)
                     {
@@ -2072,6 +2078,21 @@ namespace AppForSEII.Web.API
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class MaterialOpcionDTO
+    {
+
+        [Newtonsoft.Json.JsonProperty("id", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public int Id { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("nombre", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public string Nombre { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("precioUnidad", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public double PrecioUnidad { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum MetodoPago
     {
 
@@ -2183,11 +2204,17 @@ namespace AppForSEII.Web.API
         [Newtonsoft.Json.JsonProperty("peso", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public double Peso { get; set; }
 
+        [Newtonsoft.Json.JsonProperty("materialPorDefectoId", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public int MaterialPorDefectoId { get; set; }
+
         [Newtonsoft.Json.JsonProperty("materialPorDefecto", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public string MaterialPorDefecto { get; set; }
 
         [Newtonsoft.Json.JsonProperty("precioUnitario", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public double PrecioUnitario { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("materialesValidos", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public System.Collections.Generic.ICollection<MaterialOpcionDTO> MaterialesValidos { get; set; }
 
     }
 

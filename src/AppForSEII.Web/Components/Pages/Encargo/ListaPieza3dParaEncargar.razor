@@ -1,0 +1,184 @@
+@page "/encargos/listapiezas3dparaencargar"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+
+@inject ILogger<ListaPieza3dParaEncargar> logger
+@inject AppForSEIIAPIClient apiservice
+@inject EncargoStateContainer encargoState
+@inject NavigationManager navigation
+
+@attribute [Authorize]
+
+<h3>Encargar piezas 3D</h3>
+<div class="container-fluid">
+
+    @* 1. Cabecera: errores, resumen y acciones *@
+    <div class="row">
+        @if (!string.IsNullOrEmpty(messageError))
+        {
+            <div class="row alert alert-danger" role="alert" id="MessageError">
+                @messageError
+            </div>
+        }
+        <div class="d-flex justify-content-between align-items-center">
+            <div><b>Piezas seleccionadas:</b> <span id="NumeroPiezas">@encargoState.Carrito.Sum(i => i.Cantidad)</span></div>
+            <div>
+                <button class="btn btn-outline-primary" id="showEncargoCart" @onclick="ToggleCart">
+                    Cola de impresión: @encargoState.PrecioTotal.ToString("F2") €
+                </button>
+            </div>
+            @* Flujo alternativo 5: sin piezas, el botón no está activo *@
+            <button class="btn btn-primary" id="FinalizarEncargo" @onclick="FinalizarEncargo" disabled="@finalizarDeshabilitado">
+                Finalizar encargo
+            </button>
+        </div>
+    </div>
+
+    @* 2. Filtros (flujo alternativo 2.3) *@
+    <div class="row">
+        <p></p>
+        <h5>Filtrar piezas</h5>
+        <div class="input-group">
+            <span class="input-group-text">Nombre</span>
+            <input type="text" class="form-control" @bind="nombrePieza" id="inputNombre" />
+            <span class="input-group-text">Categoría</span>
+            <select class="form-select" @bind="categoriaSeleccionada" id="selectCategoria">
+                <option value="All">All</option>
+                @foreach (string categoria in categorias)
+                {
+                    <option value="@categoria" id="categoria_@categoria">@categoria</option>
+                }
+            </select>
+            <button class="btn btn-outline-primary" id="searchPiezas" @onclick="SearchPiezas">Buscar piezas</button>
+        </div>
+    </div>
+
+    @* 3. Resultados + carrito *@
+    <div class="d-flex justify-content-between">
+        <div class="container-fluid">
+            @if (piezas.Count == 0)
+            {
+                <p><em>No hay piezas disponibles para encargar</em></p>
+            }
+            else
+            {
+                <div class="mh-100 table-responsive">
+                    <table class="table table-condensed table-hover" id="TablePiezas">
+                        <thead>
+                            <tr>
+                                <th>Categoría</th>
+                                <th>Nombre</th>
+                                <th>Peso (g)</th>
+                                <th>Material por defecto</th>
+                                <th>Precio unidad</th>
+                                <th>Cantidad</th>
+                                <th>Encargar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var pieza in piezas)
+                            {
+                                <tr id="Pieza_@pieza.Nombre">
+                                    <td>@pieza.Categoria</td>
+                                    <td>@pieza.Nombre</td>
+                                    <td>@pieza.Peso</td>
+                                    <td>@pieza.MaterialPorDefecto</td>
+                                    <td>@pieza.PrecioUnitario.ToString("F2") €</td>
+                                    <td>
+                                        <input type="number" min="1" class="form-control" style="max-width: 90px"
+                                               id="cantidad_@pieza.Nombre"
+                                               value="@GetCantidad(pieza.Id)"
+                                               @onchange="@(e => SetCantidad(pieza.Id, e.Value?.ToString()))" />
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-outline-secondary" id="addPieza_@pieza.Nombre" @onclick="@(() => AddPieza(pieza))">Add</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        @if (showCart)
+        {
+            <div class="col-md-3">
+                <div class="d-grid gap-2">
+                    <h4>Cola de impresión</h4>
+                    @foreach (var item in encargoState.Carrito)
+                    {
+                        <button type="button" class="btn btn-outline-secondary" id="PiezaSelected_@item.Nombre" @onclick="@(() => RemoveLinea(item))">
+                            @item.Nombre x@item.Cantidad (@item.Subtotal.ToString("F2") €)
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private ICollection<Pieza3dParaEncargarDTO> piezas { get; set; } = new List<Pieza3dParaEncargarDTO>();
+    private string? nombrePieza;
+    private string categoriaSeleccionada = "All";
+    private IEnumerable<string> categorias = Enum.GetNames<CategoriaPieza>();
+
+    // cantidad elegida para cada pieza antes de añadirla (por defecto 1)
+    private Dictionary<int, int> cantidades = new();
+
+    private string messageError = "";
+    private bool showCart = false;
+    private bool finalizarDeshabilitado => encargoState.Carrito.Count == 0;
+
+    private int GetCantidad(int piezaId) => cantidades.TryGetValue(piezaId, out var c) ? c : 1;
+
+    private void SetCantidad(int piezaId, string? valor)
+    {
+        cantidades[piezaId] = int.TryParse(valor, out var c) && c >= 1 ? c : 1;
+    }
+
+    private void ToggleCart() => showCart = !showCart;
+
+    private void AddPieza(Pieza3dParaEncargarDTO pieza)
+        => encargoState.AddPiezaToEncargo(pieza, GetCantidad(pieza.Id));
+
+    private void RemoveLinea(CarritoEncargoItem item)
+    {
+        encargoState.RemoveLinea(item);
+        if (encargoState.Carrito.Count == 0) showCart = true;
+    }
+
+    private void FinalizarEncargo() => navigation.NavigateTo("/encargos/createencargo");
+
+    protected override async Task OnInitializedAsync()
+    {
+        await SearchPiezas();
+    }
+
+    protected async Task SearchPiezas()
+    {
+        string? categoria = categoriaSeleccionada == "All" ? null : categoriaSeleccionada;
+        string? nombre = string.IsNullOrWhiteSpace(nombrePieza) ? null : nombrePieza;
+        messageError = "";
+
+        try
+        {
+            piezas = await apiservice.GetPiezasParaEncargarAsync(nombre, categoria);
+        }
+        catch (ApiException ex)
+        {
+            piezas = new List<Pieza3dParaEncargarDTO>();
+            if (ex.StatusCode == 404)
+            {
+                // Flujos alternativos 2.1 / 2.2: sin material o sin resultados
+                messageError = "No se ha detectado material disponible para imprimir piezas o no hay piezas con los filtros indicados.";
+            }
+            else
+            {
+                messageError = "Error al obtener las piezas, inténtelo de nuevo más tarde.";
+                logger.LogError($"Error! There was an error while connecting to the GetPiezasParaEncargarAsync service. Code: {ex.StatusCode} Message: {ex.Message}");
+            }
+        }
+    }
+}

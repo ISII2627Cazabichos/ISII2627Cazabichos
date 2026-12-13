@@ -55,18 +55,34 @@ namespace AppForSEII.UT.PiezasController_test
 
         public static IEnumerable<object?[]> TestCasesFor_GetPiezasParaEncargar_OK()
         {
+            // id, nombre, categoría, peso, id material por defecto, material por defecto,
+            // precio unitario, materiales válidos (más barato primero)
             var piezaDTOs = new List<Pieza3dParaEncargarDTO>()
             {
-                new Pieza3dParaEncargarDTO(1, "Adorno",    "Decoracion",          100, "PLA", 5.00m),
-                new Pieza3dParaEncargarDTO(2, "Miniatura", "MiniaturasYMaquetas",  50, "PLA", 2.50m),
-                new Pieza3dParaEncargarDTO(3, "Repuesto",  "Repuestos",           200, "PLA", 10.00m)
+                // Adorno admite PLA y ABS: por defecto el más barato (PLA)
+                new Pieza3dParaEncargarDTO(1, "Adorno", "Decoracion", 100, 1, "PLA", 5.00m,
+                    new List<MaterialOpcionDTO>
+                    {
+                        new MaterialOpcionDTO(1, "PLA", 5.00m),
+                        new MaterialOpcionDTO(2, "ABS", 8.00m)
+                    }),
+                new Pieza3dParaEncargarDTO(2, "Miniatura", "MiniaturasYMaquetas", 50, 1, "PLA", 2.50m,
+                    new List<MaterialOpcionDTO>
+                    {
+                        new MaterialOpcionDTO(1, "PLA", 2.50m)
+                    }),
+                new Pieza3dParaEncargarDTO(3, "Repuesto", "Repuestos", 200, 1, "PLA", 10.00m,
+                    new List<MaterialOpcionDTO>
+                    {
+                        new MaterialOpcionDTO(1, "PLA", 10.00m)
+                    })
             };
 
             // sin filtros: las 3 piezas disponibles, ordenadas por nombre
             var piezaDTOsTC1 = new List<Pieza3dParaEncargarDTO>() { piezaDTOs[0], piezaDTOs[1], piezaDTOs[2] }
                 .OrderBy(p => p.Nombre).ToList();
 
-            // filtro por nombre (Adorno admite PLA y ABS: se elige el más barato, PLA)
+            // filtro por nombre
             var piezaDTOsTC2 = new List<Pieza3dParaEncargarDTO>() { piezaDTOs[0] };
 
             // filtro por categoría
@@ -91,9 +107,9 @@ namespace AppForSEII.UT.PiezasController_test
             IList<Pieza3dParaEncargarDTO> expectedPiezas)
         {
             // Arrange
-            var mock = new Mock<ILogger<PiezasController>>();
-            ILogger<PiezasController> logger = mock.Object;
-            var controller = new PiezasController(_context, logger);
+            var mock = new Mock<ILogger<Pieza3dController>>();
+            ILogger<Pieza3dController> logger = mock.Object;
+            var controller = new Pieza3dController(_context, logger);
 
             // Act
             var result = await controller.GetPiezasParaEncargar(filtroNombre, filtroCategoria);
@@ -126,9 +142,9 @@ namespace AppForSEII.UT.PiezasController_test
         public async Task GetPiezasParaEncargar_NotFound_test(string? filtroNombre, string? filtroCategoria)
         {
             // Arrange
-            var mock = new Mock<ILogger<PiezasController>>();
-            ILogger<PiezasController> logger = mock.Object;
-            var controller = new PiezasController(_context, logger);
+            var mock = new Mock<ILogger<Pieza3dController>>();
+            ILogger<Pieza3dController> logger = mock.Object;
+            var controller = new Pieza3dController(_context, logger);
 
             // Act
             var result = await controller.GetPiezasParaEncargar(filtroNombre, filtroCategoria);

@@ -8,7 +8,8 @@ public class ImpresoraParaReservarDTO
         string modelo,
         string tipo,
         string descripcion,
-        decimal precioReserva)
+        decimal precioReserva,
+        decimal precioKilovatioHora = 0)
     {
         Id = id;
         Nombre = nombre;
@@ -16,6 +17,7 @@ public class ImpresoraParaReservarDTO
         Tipo = tipo;
         Descripcion = descripcion;
         PrecioReserva = precioReserva;
+        PrecioKilovatioHora = precioKilovatioHora;
     }
 
     public int Id { get; set; }
@@ -24,6 +26,7 @@ public class ImpresoraParaReservarDTO
     public string Tipo { get; set; }
     public string Descripcion { get; set; }
     public decimal PrecioReserva { get; set; }
+    public decimal PrecioKilovatioHora { get; set; }
 
     public override bool Equals(object? obj)
     {
@@ -33,9 +36,10 @@ public class ImpresoraParaReservarDTO
                Modelo == dto.Modelo &&
                Tipo == dto.Tipo &&
                Descripcion == dto.Descripcion &&
-               PrecioReserva == dto.PrecioReserva;
+               PrecioReserva == dto.PrecioReserva &&
+               PrecioKilovatioHora == dto.PrecioKilovatioHora;
     }
 
     public override int GetHashCode() =>
-        HashCode.Combine(Id, Nombre, Modelo, Tipo, Descripcion, PrecioReserva);
+        HashCode.Combine(Id, Nombre, Modelo, Tipo, Descripcion, PrecioReserva, PrecioKilovatioHora);
 }

@@ -1,0 +1,207 @@
+@page "/reservas/seleccionar"
+@attribute [Authorize]
+@implements IDisposable
+@using Microsoft.AspNetCore.Authorization
+@using AppForSEII.Web.API
+@inject AppForSEIIAPIClient Api
+@inject ReservaStateContainer ReservaState
+@inject NavigationManager Navigation
+
+<PageTitle>Seleccionar impresoras 3D</PageTitle>
+
+<h1>Seleccionar impresoras 3D</h1>
+
+@if (!string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <div class="alert alert-danger" role="alert">@_errorMessage</div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <label for="filtro-nombre" class="form-label">Nombre</label>
+        <input id="filtro-nombre" class="form-control" @bind="_filtroNombre" @bind:event="oninput" />
+    </div>
+    <div class="col-md-6">
+        <label for="filtro-tipo" class="form-label">Tipo</label>
+        <select id="filtro-tipo" class="form-select" @bind="_filtroTipo">
+            <option value="">Todos los tipos</option>
+            @foreach (var tipo in TiposImpresora)
+            {
+                <option value="@tipo">@tipo</option>
+            }
+        </select>
+    </div>
+</div>
+
+<h2>Impresoras disponibles</h2>
+@if (_isLoading)
+{
+    <p role="status">Cargando impresoras...</p>
+}
+else if (_impresoras.Count == 0 && string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <p>No hay impresoras disponibles para reservar.</p>
+}
+else if (!ImpresorasFiltradas.Any())
+{
+    <p>No hay impresoras que coincidan con los filtros seleccionados.</p>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 g-3">
+        @foreach (var impresora in ImpresorasFiltradas)
+        {
+            <div class="col" @key="impresora.Id">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="card-title">@impresora.Nombre — @impresora.Modelo</h3>
+                        <p class="card-text">@impresora.Descripcion</p>
+                        <dl>
+                            <dt>Tipo</dt>
+                            <dd>@impresora.Tipo</dd>
+                            <dt>Precio por kWh</dt>
+                            <dd>@impresora.PrecioKilovatioHora.ToString("C")</dd>
+                            <dt>Precio de reserva por hora</dt>
+                            <dd>@impresora.PrecioReserva.ToString("C")</dd>
+                        </dl>
+                        <button class="btn btn-primary"
+                                disabled="@ReservaState.ContieneImpresora(impresora.Id)"
+                                @onclick="() => ReservaState.AddImpresora(impresora)">
+                            @(ReservaState.ContieneImpresora(impresora.Id) ? "Añadida" : "Añadir al carrito")
+                        </button>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+}
+
+<section class="mt-5" aria-labelledby="carrito-title">
+    <h2 id="carrito-title">Impresoras seleccionadas</h2>
+    @if (ReservaState.ImpresorasSeleccionadas.Count == 0)
+    {
+        <p>El carrito está vacío. Añade al menos una impresora para continuar.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table" id="tabla-impresoras-seleccionadas">
+                <thead>
+                    <tr>
+                        <th scope="col">Impresora</th>
+                        <th scope="col">Tiempo de reserva</th>
+                        <th scope="col">Precio subtotal</th>
+                        <th scope="col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var impresora in ReservaState.ImpresorasSeleccionadas)
+                    {
+                        var linea = ReservaState.GetLineaReserva(impresora.Id);
+                        <tr @key="impresora.Id">
+                            <td>@impresora.Nombre @impresora.Modelo</td>
+                            <td>
+                                <select class="form-select"
+                                        aria-label="Tiempo de reserva para @impresora.Nombre"
+                                        value="@linea.TiempoReserva"
+                                        @onchange="args => CambiarTiempoReserva(impresora.Id, args)">
+                                    @foreach (var tiempo in Enum.GetValues<TiempoReserva>())
+                                    {
+                                        <option value="@tiempo">@TextoTiempoReserva(tiempo)</option>
+                                    }
+                                </select>
+                            </td>
+                            <td>@ReservaState.GetPrecioSubtotal(impresora.Id).ToString("C")</td>
+                            <td>
+                                <button class="btn btn-outline-danger"
+                                        @onclick="() => ReservaState.RemoveImpresora(impresora.Id)">
+                                    Quitar
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="2" scope="row">Precio total</th>
+                        <td colspan="2">@ReservaState.PrecioTotal.ToString("C")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+    <button class="btn btn-success"
+            disabled="@(ReservaState.ImpresorasSeleccionadas.Count == 0)"
+            @onclick="ContinuarCreacion">
+        Reservar impresoras
+    </button>
+</section>
+
+@code {
+    private readonly List<ImpresoraParaReservarDTO> _impresoras = [];
+    private string? _filtroNombre;
+    private string? _filtroTipo;
+    private string? _errorMessage;
+    private bool _isLoading = true;
+
+    private IEnumerable<ImpresoraParaReservarDTO> ImpresorasFiltradas =>
+        _impresoras.Where(impresora =>
+            (string.IsNullOrWhiteSpace(_filtroNombre) ||
+             impresora.Nombre.Contains(_filtroNombre, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrWhiteSpace(_filtroTipo) ||
+             string.Equals(impresora.Tipo, _filtroTipo, StringComparison.OrdinalIgnoreCase)));
+
+    private IEnumerable<string> TiposImpresora =>
+        _impresoras.Select(impresora => impresora.Tipo)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(tipo => tipo);
+
+    protected override async Task OnInitializedAsync()
+    {
+        ReservaState.OnChange += OnReservaStateChanged;
+        try
+        {
+            _impresoras.AddRange(await Api.GetImpresorasParaReservarAsync());
+        }
+        catch (ApiException exception)
+        {
+            _errorMessage = $"No se pudieron cargar las impresoras ({exception.StatusCode}).";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void CambiarTiempoReserva(int impresoraId, ChangeEventArgs args)
+    {
+        if (!Enum.TryParse<TiempoReserva>(args.Value?.ToString(), out var tiempoReserva) ||
+            !Enum.IsDefined(tiempoReserva))
+        {
+            _errorMessage = "Selecciona un tiempo de reserva válido.";
+            return;
+        }
+
+        _errorMessage = null;
+        ReservaState.SetTiempoReserva(impresoraId, tiempoReserva);
+    }
+
+    private static string TextoTiempoReserva(TiempoReserva tiempoReserva) =>
+        tiempoReserva switch
+        {
+            TiempoReserva.UnaHora => "1 hora",
+            TiempoReserva.DosHoras => "2 horas",
+            TiempoReserva.TresHoras => "3 horas",
+            TiempoReserva.CuatroHoras => "4 horas",
+            TiempoReserva.CincoHoras => "5 horas",
+            TiempoReserva.UnDia => "1 día",
+            TiempoReserva.DosDias => "2 días",
+            _ => throw new ArgumentOutOfRangeException(nameof(tiempoReserva))
+        };
+
+    private void ContinuarCreacion() => Navigation.NavigateTo("/reservas/crear");
+
+    private void OnReservaStateChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => ReservaState.OnChange -= OnReservaStateChanged;
+}

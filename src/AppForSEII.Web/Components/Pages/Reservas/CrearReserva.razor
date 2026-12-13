@@ -1,0 +1,253 @@
+@page "/reservas/crear"
+@attribute [Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using AppForSEII.Web.API
+@inject AppForSEIIAPIClient Api
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ReservaStateContainer ReservaState
+@inject NavigationManager Navigation
+
+<PageTitle>Confirmar reserva</PageTitle>
+
+<h1>Confirmar reserva de impresoras 3D</h1>
+
+@if (!string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <div class="alert alert-danger" role="alert">@_errorMessage</div>
+}
+
+@if (_isLoading)
+{
+    <p role="status">Cargando datos del cliente...</p>
+}
+else
+{
+    @if (ReservaState.ImpresorasSeleccionadas.Count == 0)
+    {
+        <p>No has seleccionado ninguna impresora. Añade al menos una para continuar.</p>
+        <button class="btn btn-primary" @onclick="VolverASeleccion">
+            Volver a seleccionar impresoras
+        </button>
+    }
+    else
+    {
+        <h2>Impresoras seleccionadas</h2>
+        <div class="table-responsive">
+            <table class="table" id="tabla-reserva">
+                <thead>
+                    <tr>
+                        <th scope="col">Impresora</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col">Descripción</th>
+                        <th scope="col">Precio por kWh</th>
+                        <th scope="col">Tiempo</th>
+                        <th scope="col">Precio de reserva por hora</th>
+                        <th scope="col">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var impresora in ReservaState.ImpresorasSeleccionadas)
+                    {
+                        var linea = ReservaState.GetLineaReserva(impresora.Id);
+                        <tr @key="impresora.Id">
+                            <td>@impresora.Nombre @impresora.Modelo</td>
+                            <td>@impresora.Tipo</td>
+                            <td>@impresora.Descripcion</td>
+                            <td>@impresora.PrecioKilovatioHora.ToString("C")</td>
+                            <td>@TextoTiempoReserva(linea.TiempoReserva)</td>
+                            <td>@impresora.PrecioReserva.ToString("C")</td>
+                            <td>@ReservaState.GetPrecioSubtotal(impresora.Id).ToString("C")</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="6" scope="row">Precio total</th>
+                        <td>@ReservaState.PrecioTotal.ToString("C")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <button id="modificar-seleccion" class="btn btn-outline-secondary mb-3"
+                @onclick="VolverASeleccion">
+            Modificar impresoras seleccionadas
+        </button>
+
+        <EditForm EditContext="_editContext" OnSubmit="ConfirmarSiValido">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+                <label for="nombre-cliente" class="form-label">Nombre</label>
+                <InputText id="nombre-cliente" class="form-control"
+                           @bind-Value="ReservaState.Reserva.NombreCliente" />
+                <ValidationMessage For="() => ReservaState.Reserva.NombreCliente" />
+            </div>
+            <div class="mb-3">
+                <label for="apellidos-cliente" class="form-label">Apellidos</label>
+                <InputText id="apellidos-cliente" class="form-control"
+                           @bind-Value="ReservaState.Reserva.ApellidosCliente" />
+                <ValidationMessage For="() => ReservaState.Reserva.ApellidosCliente" />
+            </div>
+            <div class="mb-3">
+                <label for="direccion-facturacion" class="form-label">Dirección de facturación</label>
+                <InputText id="direccion-facturacion" class="form-control"
+                           @bind-Value="ReservaState.Reserva.DireccionFacturacion" />
+                <ValidationMessage For="() => ReservaState.Reserva.DireccionFacturacion" />
+            </div>
+            <div class="mb-3">
+                <label for="metodo-pago" class="form-label">Método de pago</label>
+                <InputSelect id="metodo-pago" class="form-select"
+                             @bind-Value="ReservaState.Reserva.MetodoPago">
+                    @foreach (var metodo in Enum.GetValues<MetodoPago>())
+                    {
+                        <option value="@metodo">@TextoMetodoPago(metodo)</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => ReservaState.Reserva.MetodoPago" />
+            </div>
+            <button id="confirmar-reserva" class="btn btn-success"
+                    type="submit" disabled="@_isSubmitting">
+                @(_isSubmitting ? "Confirmando..." : "Confirmar reserva")
+            </button>
+        </EditForm>
+    }
+}
+
+@code {
+    private string? _clienteId;
+    private string? _errorMessage;
+    private bool _isLoading = true;
+    private bool _isSubmitting;
+    private EditContext _editContext = default!;
+    private ValidationMessageStore _validationMessages = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _editContext = new EditContext(ReservaState.Reserva);
+        _validationMessages = new ValidationMessageStore(_editContext);
+        try
+        {
+            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            _clienteId = authenticationState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(_clienteId))
+            {
+                _errorMessage = "No se ha podido identificar al cliente autenticado.";
+                return;
+            }
+
+            var cliente = await Api.DetailsAsync(_clienteId);
+            ReservaState.Reserva.ClienteId = _clienteId;
+            ReservaState.Reserva.NombreCliente = cliente.Name ?? string.Empty;
+            ReservaState.Reserva.ApellidosCliente = cliente.Surname ?? string.Empty;
+        }
+        catch (ApiException exception)
+        {
+            _errorMessage = $"No se han podido cargar los datos del cliente ({exception.StatusCode}).";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task ConfirmarSiValido(EditContext editContext)
+    {
+        _validationMessages.Clear();
+        var isValid = editContext.Validate();
+        isValid &= ValidarCampoObligatorio(
+            nameof(ReservaCrearDTO.NombreCliente),
+            ReservaState.Reserva.NombreCliente,
+            "El nombre es obligatorio.");
+        isValid &= ValidarCampoObligatorio(
+            nameof(ReservaCrearDTO.ApellidosCliente),
+            ReservaState.Reserva.ApellidosCliente,
+            "Los apellidos son obligatorios.");
+        isValid &= ValidarCampoObligatorio(
+            nameof(ReservaCrearDTO.DireccionFacturacion),
+            ReservaState.Reserva.DireccionFacturacion,
+            "La dirección de facturación es obligatoria.");
+
+        if (ReservaState.ImpresorasSeleccionadas.Count == 0)
+        {
+            _validationMessages.Add(
+                new FieldIdentifier(ReservaState.Reserva, string.Empty),
+                "Selecciona al menos una impresora para continuar.");
+            isValid = false;
+        }
+
+        editContext.NotifyValidationStateChanged();
+        if (isValid)
+            await ConfirmarReserva();
+    }
+
+    private bool ValidarCampoObligatorio(string fieldName, string? value, string errorMessage)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+            return true;
+
+        _validationMessages.Add(
+            new FieldIdentifier(ReservaState.Reserva, fieldName),
+            errorMessage);
+        return false;
+    }
+
+    private async Task ConfirmarReserva()
+    {
+        if (ReservaState.ImpresorasSeleccionadas.Count == 0)
+        {
+            _errorMessage = "Selecciona al menos una impresora para continuar.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_clienteId))
+        {
+            _errorMessage = "No se ha podido identificar al cliente autenticado.";
+            return;
+        }
+
+        _isSubmitting = true;
+        _errorMessage = null;
+        try
+        {
+            ReservaState.Reserva.ClienteId = _clienteId;
+            var reserva = await Api.CrearReservaAsync(ReservaState.Reserva);
+            ReservaState.Reset();
+            Navigation.NavigateTo($"/reservas/detalles/{reserva.Id}");
+        }
+        catch (ApiException exception)
+        {
+            _errorMessage = $"No se ha podido confirmar la reserva ({exception.StatusCode}).";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private void VolverASeleccion() => Navigation.NavigateTo("/reservas/seleccionar");
+
+    private static string TextoTiempoReserva(TiempoReserva tiempoReserva) =>
+        tiempoReserva switch
+        {
+            TiempoReserva.UnaHora => "1 hora",
+            TiempoReserva.DosHoras => "2 horas",
+            TiempoReserva.TresHoras => "3 horas",
+            TiempoReserva.CuatroHoras => "4 horas",
+            TiempoReserva.CincoHoras => "5 horas",
+            TiempoReserva.UnDia => "1 día",
+            TiempoReserva.DosDias => "2 días",
+            _ => throw new ArgumentOutOfRangeException(nameof(tiempoReserva))
+        };
+
+    private static string TextoMetodoPago(MetodoPago metodoPago) =>
+        metodoPago switch
+        {
+            MetodoPago.TarjetaCredito => "Tarjeta de crédito",
+            MetodoPago.PayPal => "PayPal",
+            MetodoPago.Bizum => "Bizum",
+            _ => throw new ArgumentOutOfRangeException(nameof(metodoPago))
+        };
+}

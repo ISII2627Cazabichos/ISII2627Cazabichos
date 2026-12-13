@@ -26,8 +26,9 @@ namespace AppForSEII.UIT.Shared
 
         public string _URI {
             get {
-                //set url of your web page 
-                return "https://localhost:7081/";
+                var uri = Environment.GetEnvironmentVariable("APPFORSEII_WEB_URL")
+                    ?? "https://localhost:7229/";
+                return uri.EndsWith('/') ? uri : uri + "/";
             }
         }
 
@@ -72,7 +73,7 @@ namespace AppForSEII.UIT.Shared
             _driver.FindElement(By.Name("Input.Password"))
                 .SendKeys(password);
 
-            _driver.FindElement(By.XPath("/html/body/div[1]/main/article/div/div[1]/section/form/div[4]/button"))
+            _driver.FindElement(By.CssSelector("form button[type='submit']"))
                 .Click();
         }
 

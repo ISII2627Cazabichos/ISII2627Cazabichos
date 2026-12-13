@@ -46,8 +46,8 @@ public class GetImpresorasParaReservar_test : AppForSEII4SqliteUT
             Assert.IsType<OkObjectResult>(result.Result).Value);
         var expected = new List<ImpresoraParaReservarDTO>
         {
-            new(3, "Prusa", "MK4", "Filamento", "Alta precisión", 4m),
-            new(7, "Bambu Lab", "X1 Carbon", "Filamento", "Calibración automática", 6m)
+            new(3, "Prusa", "MK4", "Filamento", "Alta precisión", 4m, 0.20m),
+            new(7, "Bambu Lab", "X1 Carbon", "Filamento", "Calibración automática", 6m, 0.30m)
         };
         Assert.Equal(expected, actual);
     }

@@ -119,6 +119,16 @@ namespace AppForSEII.API.Controllers
                         $"El material {material.Nombre} no es válido para la pieza {pieza.Nombre}.");
                 }
 
+                // Comprobar que hay stock suficiente
+                decimal stockNecesario = pieza.Peso * lineaDTO.Cantidad;
+
+                if (lineaDTO.Cantidad <= 0 || material.StockGramos < stockNecesario)
+                {
+                    return BadRequest(
+                        $"No hay material suficiente para imprimir {lineaDTO.Cantidad} unidades de {pieza.Nombre}.");
+                }
+                material.StockGramos -= stockNecesario;
+
                 // Calcular precios
                 decimal precioUnidad =
                     pieza.Peso * material.PrecioPorGramo;

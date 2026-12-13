@@ -151,7 +151,7 @@
     private void ModifyPiezas()
     {
         // Flujo alternativo 7.2: se vuelve a la selección sin perder la información
-        Navigation.NavigateTo("/encargos/listpiezasparaencargar");
+        Navigation.NavigateTo("/encargos/listapiezas3dparaencargar");
     }
 
     private void CambiarCantidad(CarritoEncargoItem item, string? valor)
@@ -194,7 +194,7 @@
         {
             EncargoDetalleDTO creado = await apiservice.CrearEncargoAsync(encargo);
             encargoState.EncargoProcesado();
-            Navigation.NavigateTo($"/encargos/detailencargo?EncargoID={creado.Id}");
+            Navigation.NavigateTo($"/encargos/detalleencargo?EncargoID={creado.Id}");
         }
         catch (ApiException apiexception)
         {

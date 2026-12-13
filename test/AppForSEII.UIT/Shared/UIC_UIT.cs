@@ -26,9 +26,8 @@ namespace AppForSEII.UIT.Shared
 
         public string _URI {
             get {
-                var uri = Environment.GetEnvironmentVariable("APPFORSEII_WEB_URL")
-                    ?? "https://localhost:7229/";
-                return uri.EndsWith('/') ? uri : uri + "/";
+                //set url of your web page 
+                return "http://localhost:5174/";
             }
         }
 

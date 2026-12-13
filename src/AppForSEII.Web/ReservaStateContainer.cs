@@ -76,6 +76,20 @@ public class ReservaStateContainer
         NotifyStateChanged();
     }
 
+    public void Reset()
+    {
+        _impresorasSeleccionadas.Clear();
+        Reserva = new ReservaCrearDTO
+        {
+            ClienteId = string.Empty,
+            NombreCliente = string.Empty,
+            ApellidosCliente = string.Empty,
+            DireccionFacturacion = string.Empty,
+            MetodoPago = MetodoPago.TarjetaCredito
+        };
+        NotifyStateChanged();
+    }
+
     private static int ObtenerHoras(TiempoReserva tiempoReserva) =>
         tiempoReserva switch
         {

@@ -49,7 +49,9 @@ namespace AppForSEII.API.Controllers
 
         [HttpPost]
         [Route("[action]")]
-        [ProducesResponseType((int)HttpStatusCode.Created)]
+        // CAMBIO: el 201 ahora declara que devuelve el EncargoDetalleDTO
+        // (así el cliente NSwag genera Task<EncargoDetalleDTO>)
+        [ProducesResponseType(typeof(EncargoDetalleDTO), (int)HttpStatusCode.Created)]
         [ProducesResponseType((int)HttpStatusCode.BadRequest)]
         [ProducesResponseType((int)HttpStatusCode.NotFound)]
         public async Task<ActionResult> CrearEncargo(

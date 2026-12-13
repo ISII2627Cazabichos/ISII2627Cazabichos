@@ -30,7 +30,8 @@ public class ReservaController : ControllerBase
                 impresora.Modelo,
                 impresora.Tipo,
                 impresora.Descripcion,
-                impresora.PrecioReserva))
+                impresora.PrecioReserva,
+                impresora.PrecioKilovatioHora))
             .ToListAsync();
 
         return Ok(impresoras);
@@ -63,8 +64,13 @@ public class ReservaController : ControllerBase
                 linea.Impresora3DId,
                 linea.Impresora3D.Nombre,
                 linea.Impresora3D.Modelo,
+                linea.Impresora3D.Tipo,
+                linea.Impresora3D.Descripcion,
+                linea.Impresora3D.PrecioKilovatioHora,
+                linea.Impresora3D.PrecioReserva,
                 linea.TiempoReserva.ToString(),
-                linea.PrecioSubtotal)).ToList());
+                linea.PrecioSubtotal)).ToList(),
+            reserva.ClienteId);
 
         return Ok(resultado);
     }
@@ -135,8 +141,13 @@ public class ReservaController : ControllerBase
                 linea.Impresora3DId,
                 linea.Impresora3D.Nombre,
                 linea.Impresora3D.Modelo,
+                linea.Impresora3D.Tipo,
+                linea.Impresora3D.Descripcion,
+                linea.Impresora3D.PrecioKilovatioHora,
+                linea.Impresora3D.PrecioReserva,
                 linea.TiempoReserva.ToString(),
-                linea.PrecioSubtotal)).ToList());
+                linea.PrecioSubtotal)).ToList(),
+            reserva.ClienteId);
 
         return CreatedAtAction(nameof(GetReserva), new { id = reserva.Id }, resultado);
     }

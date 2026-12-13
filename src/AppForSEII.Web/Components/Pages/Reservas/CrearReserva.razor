@@ -75,7 +75,7 @@ else
             Modificar impresoras seleccionadas
         </button>
 
-        <EditForm Model="ReservaState.Reserva" OnValidSubmit="ConfirmarReserva">
+        <EditForm EditContext="_editContext" OnSubmit="ConfirmarSiValido">
             <DataAnnotationsValidator />
             <ValidationSummary />
 
@@ -121,9 +121,13 @@ else
     private string? _errorMessage;
     private bool _isLoading = true;
     private bool _isSubmitting;
+    private EditContext _editContext = default!;
+    private ValidationMessageStore _validationMessages = default!;
 
     protected override async Task OnInitializedAsync()
     {
+        _editContext = new EditContext(ReservaState.Reserva);
+        _validationMessages = new ValidationMessageStore(_editContext);
         try
         {
             var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
@@ -147,6 +151,47 @@ else
         {
             _isLoading = false;
         }
+    }
+
+    private async Task ConfirmarSiValido(EditContext editContext)
+    {
+        _validationMessages.Clear();
+        var isValid = editContext.Validate();
+        isValid &= ValidarCampoObligatorio(
+            nameof(ReservaCrearDTO.NombreCliente),
+            ReservaState.Reserva.NombreCliente,
+            "El nombre es obligatorio.");
+        isValid &= ValidarCampoObligatorio(
+            nameof(ReservaCrearDTO.ApellidosCliente),
+            ReservaState.Reserva.ApellidosCliente,
+            "Los apellidos son obligatorios.");
+        isValid &= ValidarCampoObligatorio(
+            nameof(ReservaCrearDTO.DireccionFacturacion),
+            ReservaState.Reserva.DireccionFacturacion,
+            "La dirección de facturación es obligatoria.");
+
+        if (ReservaState.ImpresorasSeleccionadas.Count == 0)
+        {
+            _validationMessages.Add(
+                new FieldIdentifier(ReservaState.Reserva, string.Empty),
+                "Selecciona al menos una impresora para continuar.");
+            isValid = false;
+        }
+
+        editContext.NotifyValidationStateChanged();
+        if (isValid)
+            await ConfirmarReserva();
+    }
+
+    private bool ValidarCampoObligatorio(string fieldName, string? value, string errorMessage)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+            return true;
+
+        _validationMessages.Add(
+            new FieldIdentifier(ReservaState.Reserva, fieldName),
+            errorMessage);
+        return false;
     }
 
     private async Task ConfirmarReserva()

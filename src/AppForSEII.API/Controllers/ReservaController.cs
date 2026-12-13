@@ -30,7 +30,8 @@ public class ReservaController : ControllerBase
                 impresora.Modelo,
                 impresora.Tipo,
                 impresora.Descripcion,
-                impresora.PrecioReserva))
+                impresora.PrecioReserva,
+                impresora.PrecioKilovatioHora))
             .ToListAsync();
 
         return Ok(impresoras);

@@ -1,0 +1,218 @@
+@page "/encargos/crearencargo"
+@using AppForSEII.Web.API
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using AppForSEII.Web.Components.Shared
+
+@inject AppForSEIIAPIClient apiservice
+@inject ILogger<CrearEncargo> logger
+@inject EncargoStateContainer encargoState
+@inject NavigationManager Navigation
+
+@attribute [Authorize]
+
+<h3>Encargo de impresión</h3>
+<EditForm Model="encargo" OnValidSubmit="OpenDialog">
+
+    <DataAnnotationsValidator />
+    <ValidationSummary class="row alert alert-danger" id="ValidationError" />
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="row alert alert-danger" role="alert" id="MessageError">
+            @message
+        </div>
+    }
+    <div class="row g-2">
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="encargo.NombreCliente" class="form-control" id="Nombre" />
+                <label for="Nombre">Nombre</label>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="encargo.ApellidosCliente" class="form-control" id="Apellidos" />
+                <label for="Apellidos">Apellidos</label>
+            </div>
+        </div>
+    </div>
+    <div class="row g-2">
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="encargo.DireccionEnvio" class="form-control" id="DireccionEnvio" />
+                <label for="DireccionEnvio">Dirección de envío</label>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="encargo.NumeroTelefono" class="form-control" id="NumeroTelefono" />
+                <label for="NumeroTelefono">Número de teléfono</label>
+            </div>
+        </div>
+    </div>
+    <div class="row g-2">
+        <div class="col-md">
+            <div class="form-floating mb-3">
+                <InputTextArea @bind-Value="encargo.Descripcion" class="form-control" id="Descripcion" style="height: 100px" />
+                <label for="Descripcion">Descripción del encargo (opcional)</label>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col">
+            <div class="form-floating">
+                <InputSelect @bind-Value="encargo.MetodoPago" class="form-select" id="MetodoPago">
+                    <option value="@MetodoPago.TarjetaCredito">Tarjeta de crédito</option>
+                    <option value="@MetodoPago.PayPal">PayPal</option>
+                    <option value="@MetodoPago.Bizum">Bizum</option>
+                </InputSelect>
+                <label for="MetodoPago">Método de pago</label>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="form-floating">
+                <button class="btn btn-primary" type="submit" id="Submit" disabled="@(encargoState.Carrito.Count == 0)">
+                    Confirmar y Pagar
+                </button>
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+<p></p>
+<h4>Detalle del encargo</h4>
+<p>
+    <b>Precio total:</b> <span id="TotalPrice">@encargoState.PrecioTotal.ToString("F2") €</span>
+    <button class="btn btn-outline-primary" type="button" @onclick="ModifyPiezas" id="ModifyPiezas">
+        Modificar piezas
+    </button>
+</p>
+<div class="mh-100 table-responsive">
+    <table class="table table-condensed table-hover" id="TableOfLineasEncargo">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Categoría</th>
+                <th>Peso (g)</th>
+                <th>Material</th>
+                <th>Cantidad</th>
+                <th>Precio unidad</th>
+                <th>Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in encargoState.Carrito)
+            {
+                <tr id="Linea_@item.Nombre">
+                    <td>@item.Nombre</td>
+                    <td>@item.Categoria</td>
+                    <td>@item.Peso</td>
+                    <td>
+                        @* Flujo alternativo 7.3: cambiar el material por otro válido *@
+                        <select class="form-select" id="material_@item.Nombre"
+                                @onchange="@(e => CambiarMaterial(item, e.Value?.ToString()))">
+                            @foreach (var m in item.MaterialesValidos)
+                            {
+                                <option value="@m.Id" selected="@(m.Id == item.MaterialId)">@m.Nombre</option>
+                            }
+                        </select>
+                    </td>
+                    <td>
+                        <input type="number" min="1" class="form-control" id="cantidad_@item.Nombre"
+                               value="@item.Cantidad"
+                               @onchange="@(e => CambiarCantidad(item, e.Value?.ToString()))" />
+                    </td>
+                    <td>@item.PrecioUnidad.ToString("F2") €</td>
+                    <td>@item.Subtotal.ToString("F2") €</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (DialogIsOpen)
+{
+    <Dialog Caption="Encargo de impresión"
+            Message="¿Desea proceder con el encargo de las piezas seleccionadas?"
+            OnClose="@OnDialogClose"
+            Type=Dialog.Category.SaveNot>
+    </Dialog>
+}
+
+@code {
+    private EncargoCrearDTO encargo => encargoState.Encargo;
+    private bool DialogIsOpen;
+    private string message = "";
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? authenticationState { get; set; }
+
+    private void ModifyPiezas()
+    {
+        // Flujo alternativo 7.2: se vuelve a la selección sin perder la información
+        Navigation.NavigateTo("/encargos/listpiezasparaencargar");
+    }
+
+    private void CambiarCantidad(CarritoEncargoItem item, string? valor)
+    {
+        int cantidad = int.TryParse(valor, out var c) ? c : 1;
+        encargoState.CambiarCantidad(item, cantidad);
+    }
+
+    private void CambiarMaterial(CarritoEncargoItem item, string? valor)
+    {
+        if (int.TryParse(valor, out var materialId))
+            encargoState.CambiarMaterial(item, materialId);
+    }
+
+    private void OpenDialog()
+    {
+        // Flujo alternativo 7.1: campos obligatorios (se mantienen los datos introducidos)
+        var faltan = new List<string>();
+        if (string.IsNullOrWhiteSpace(encargo.NombreCliente)) faltan.Add("Nombre");
+        if (string.IsNullOrWhiteSpace(encargo.ApellidosCliente)) faltan.Add("Apellidos");
+        if (string.IsNullOrWhiteSpace(encargo.DireccionEnvio)) faltan.Add("Dirección de envío");
+        if (string.IsNullOrWhiteSpace(encargo.NumeroTelefono)) faltan.Add("Número de teléfono");
+
+        if (faltan.Count > 0)
+        {
+            message = "Debe cumplimentar los campos obligatorios: " + string.Join(", ", faltan);
+            return;
+        }
+
+        message = "";
+        DialogIsOpen = true;
+    }
+
+    private async Task OnDialogClose(bool isOk)
+    {
+        DialogIsOpen = false;
+        if (!isOk || encargoState.Carrito.Count == 0) return;
+
+        try
+        {
+            EncargoDetalleDTO creado = await apiservice.CrearEncargoAsync(encargo);
+            encargoState.EncargoProcesado();
+            Navigation.NavigateTo($"/encargos/detailencargo?EncargoID={creado.Id}");
+        }
+        catch (ApiException apiexception)
+        {
+            message = "Error al procesar su encargo, revise los datos e inténtelo de nuevo.";
+            logger.LogError($"Error! There was an error while connecting to the CrearEncargoAsync service. Code: {apiexception.StatusCode} Message: {apiexception.Message}");
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (authenticationState is not null)
+        {
+            var authState = await authenticationState;
+            var user = authState?.User;
+            if (user?.Identity is not null && user.Identity.IsAuthenticated)
+            {
+                encargo.ClienteId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+            }
+        }
+    }
+}

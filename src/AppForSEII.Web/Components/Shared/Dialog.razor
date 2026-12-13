@@ -1,0 +1,31 @@
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" style="background-color: rgba(0,0,0,0.5);">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">@Caption</h5>
+            </div>
+            <div class="modal-body">
+                <p>@Message</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="Button_DialogOK" @onclick="OnOk">OK</button>
+                @if (Type == Category.SaveNot)
+                {
+                    <button type="button" class="btn btn-secondary" id="Button_DialogCancel" @onclick="OnCancel">Cancel</button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Caption { get; set; } = string.Empty;
+    [Parameter] public string Message { get; set; } = string.Empty;
+    [Parameter] public Category Type { get; set; } = Category.Okay;
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    public enum Category { Okay, SaveNot, DeleteNot }
+
+    private Task OnOk() => OnClose.InvokeAsync(true);
+    private Task OnCancel() => OnClose.InvokeAsync(false);
+}

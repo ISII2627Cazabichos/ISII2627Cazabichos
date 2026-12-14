@@ -72,6 +72,17 @@ namespace AppForSEII.API.Controllers
                 return NotFound("El cliente indicado no existe.");
             }
 
+            // Examen Sprint 2
+
+            var nombreCliente = await _context.Set<Cliente>()
+                .FirstOrDefaultAsync(nc => nc.Name == dto.NombreCliente);
+
+            if (dto.NombreCliente.Contains("@"))
+            {
+                return BadRequest("¡Error! El nombre no puede ser un correo electronico");
+            }
+
+
             // Crear el encargo
             var encargo = new EncargoImpresion
             {

@@ -12,6 +12,7 @@ namespace AppForSEII.UT.EncargoController_test
     public class CrearEncargo_test : AppForSEII4SqliteUT
     {
         private const string _clienteId = "cliente1";
+        private const string _nombreCliente = "Daniel";
 
         public CrearEncargo_test()
         {
@@ -81,6 +82,7 @@ namespace AppForSEII.UT.EncargoController_test
             var encargoClienteInexistente = new EncargoCrearDTO
             {
                 ClienteId = "clienteFake",
+                NombreCliente = _nombreCliente,
                 LineasEncargo = new List<LineaEncargoCrearDTO>
                 {
                     new LineaEncargoCrearDTO
@@ -95,6 +97,7 @@ namespace AppForSEII.UT.EncargoController_test
             var encargoPiezaInexistente = new EncargoCrearDTO
             {
                 ClienteId = _clienteId,
+                NombreCliente = _nombreCliente,
                 LineasEncargo = new List<LineaEncargoCrearDTO>
                 {
                     new LineaEncargoCrearDTO
@@ -109,6 +112,7 @@ namespace AppForSEII.UT.EncargoController_test
             var encargoMaterialInexistente = new EncargoCrearDTO
             {
                 ClienteId = _clienteId,
+                NombreCliente = _nombreCliente,
                 LineasEncargo = new List<LineaEncargoCrearDTO>
                 {
                     new LineaEncargoCrearDTO
@@ -123,6 +127,7 @@ namespace AppForSEII.UT.EncargoController_test
             var encargoMaterialNoValido = new EncargoCrearDTO
             {
                 ClienteId = _clienteId,
+                NombreCliente = _nombreCliente,
                 LineasEncargo = new List<LineaEncargoCrearDTO>
                 {
                     new LineaEncargoCrearDTO
@@ -133,6 +138,24 @@ namespace AppForSEII.UT.EncargoController_test
                     }
                 }
             };
+
+            // Examen Sprint 2
+
+            var nombreNoValido = new EncargoCrearDTO
+            {
+                ClienteId = _clienteId,
+                NombreCliente = "Daniel@gmail.com",
+                LineasEncargo = new List<LineaEncargoCrearDTO>
+                {
+                    new LineaEncargoCrearDTO
+                    {
+                        PiezaId = 1,
+                        MaterialId = 1,
+                        Cantidad = 2
+                    }
+                }
+            };
+
 
             return new List<object[]>
             {
@@ -158,6 +181,15 @@ namespace AppForSEII.UT.EncargoController_test
                 {
                     encargoMaterialNoValido,
                     "El material ABS no es válido para la pieza Adorno.",
+                    true
+                },
+
+                // Examen Sprint 2
+
+                new object[]
+                {
+                    nombreNoValido,
+                    "¡Error! El nombre no puede ser un correo electronico",
                     true
                 }
             };

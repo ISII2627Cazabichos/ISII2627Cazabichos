@@ -57,7 +57,7 @@ namespace AppForSEII.API.Data
 
             try
             {
-                SeedImpresoras3D(dbContext);
+               //SeedImpresoras3D(dbContext);
             }
             catch (Exception ex)
             {
@@ -96,7 +96,11 @@ namespace AppForSEII.API.Data
                     ex,
                     "An error occurred seeding the EncargoImpresion.");
             }
+
         }
+
+        
+
 
         // =========================================================
         // ROLES

@@ -4,7 +4,8 @@ using OpenQA.Selenium.Support.UI;
 using Xunit.Abstractions;
 
 namespace AppForSEII.UIT.ReservaController_test;
-
+//dotnet run --project src\AppForSEII.API\AppForSEII.API.csproj --launch-profile https
+//dotnet run --project src\AppForSEII.Web\AppForSEII.Web.csproj --launch-profile https
 public sealed class ReservaUITTests : UC_UIT
 {
     private const string DefaultTestEmail = "reserva.uit@example.com";

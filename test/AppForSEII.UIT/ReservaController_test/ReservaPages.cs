@@ -194,6 +194,19 @@ public sealed class ReservaDetallesPage(IWebDriver driver, ITestOutputHelper out
 
     public void EsperarCargado() =>
         Wait.Until(driver =>
-            driver.FindElements(By.Id("tabla-detalle-reserva")).Any() ||
-            driver.PageSource.Contains("No se ha encontrado la reserva", StringComparison.Ordinal));
+        {
+            try
+            {
+                var tieneTitulo = driver.FindElements(By.TagName("h1"))
+                    .Any(element => element.Text == "Detalles de reserva");
+                var tieneEstadoFinal =
+                    driver.FindElements(By.Id("tabla-detalle-reserva")).Any() ||
+                    driver.FindElements(By.CssSelector(".alert-danger")).Any();
+                return tieneTitulo && tieneEstadoFinal;
+            }
+            catch (StaleElementReferenceException)
+            {
+                return false;
+            }
+        });
 }

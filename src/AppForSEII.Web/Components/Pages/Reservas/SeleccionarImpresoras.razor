@@ -167,6 +167,10 @@ else
         {
             _errorMessage = $"No se pudieron cargar las impresoras ({exception.StatusCode}).";
         }
+        catch (HttpRequestException)
+        {
+            _errorMessage = "No se pudo conectar con la API. Comprueba que AppForSEII.API esté ejecutándose y recarga la página.";
+        }
         finally
         {
             _isLoading = false;

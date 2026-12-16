@@ -1,8 +1,6 @@
 
 using System;
 using System.Linq;
-using OpenQA.Selenium;
-using OpenQA.Selenium.Support.UI;
 using Xunit.Abstractions;
 using AppForSEII.UIT.Shared;
 

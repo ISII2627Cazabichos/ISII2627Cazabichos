@@ -85,11 +85,11 @@ namespace AppForSEII.UIT.Encargo
             var pagina = AbrirListaPiezas();
 
             // Act
-            pagina.BuscarPorNombre("Adorno");
+            pagina.BuscarPorNombre("Adaptador");
 
             // Assert
             Assert.True(
-                pagina.ExistePieza("Adorno"),
+                pagina.ExistePieza("Adaptador"),
                 "La búsqueda debería mostrar la pieza Adorno.");
 
             Assert.Equal(

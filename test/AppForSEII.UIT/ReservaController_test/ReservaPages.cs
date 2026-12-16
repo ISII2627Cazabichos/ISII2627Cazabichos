@@ -52,7 +52,8 @@ public sealed class ReservaSeleccionPage(IWebDriver driver, ITestOutputHelper ou
             }
         });
     }
-
+    public void FiltrarPorTipo(string tipo) =>
+    new SelectElement(_driver.FindElement(By.Id("filtro-tipo"))).SelectByValue(tipo);
     public void FiltrarPorNombre(string nombre)
     {
         var filtro = _driver.FindElement(By.Id("filtro-nombre"));

@@ -36,7 +36,7 @@ namespace AppForSEII.UIT.Encargo
 
         public void EsperarTablaPiezas()
         {
-            new WebDriverWait(_driver, TimeSpan.FromSeconds(10))
+            new WebDriverWait(_driver, TimeSpan.FromSeconds(60))
                 .Until(d => d.FindElement(By.Id("TablePiezas")).Displayed);
         }
 

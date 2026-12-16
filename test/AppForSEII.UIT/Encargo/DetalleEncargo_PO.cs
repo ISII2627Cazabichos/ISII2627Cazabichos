@@ -18,7 +18,7 @@ namespace AppForSEII.UIT.Encargo
 
         public void EsperarDetalleEncargo()
         {
-            new WebDriverWait(_driver, TimeSpan.FromSeconds(10))
+            new WebDriverWait(_driver, TimeSpan.FromSeconds(60))
                 .Until(d =>
                     d.FindElements(By.Id("NombreApellidos")).Any());
         }

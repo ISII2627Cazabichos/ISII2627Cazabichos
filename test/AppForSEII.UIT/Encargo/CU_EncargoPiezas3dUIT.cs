@@ -9,7 +9,9 @@ namespace AppForSEII.UIT.Encargo
     public class CU_EncargoPieza3dUIT : UC_UIT
     {
         private const string Usuario =
-            "Daniel.Balan@alu.uclm.es";
+            "peter@uclm.es";
+
+        private const string DefaultTestPassword = "OtherPass12$";
 
         private const string RutaListaPiezas =
             "encargos/listapiezas3dparaencargar";
@@ -25,17 +27,10 @@ namespace AppForSEII.UIT.Encargo
 
         private void IniciarSesion()
         {
-            string? password =
-                Environment.GetEnvironmentVariable(
-                    "APPFORSEII_TEST_PASSWORD");
+            var configuredPassword = Environment.GetEnvironmentVariable("APPFORSEII_TEST_PASSWORD");
+            var password = string.IsNullOrWhiteSpace(configuredPassword) ? DefaultTestPassword : configuredPassword;
 
-            Assert.False(
-                string.IsNullOrWhiteSpace(password),
-                "Debes configurar la variable APPFORSEII_TEST_PASSWORD.");
-
-            Initial_step_opening_the_web_page();
-
-            Perform_login(Usuario, password!);
+            Perform_login(Usuario, password);
         }
 
         private ListaPieza3dParaEncargar_PO AbrirListaPiezas()

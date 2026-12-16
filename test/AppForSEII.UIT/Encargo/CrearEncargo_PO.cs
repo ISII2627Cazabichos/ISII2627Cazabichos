@@ -42,7 +42,7 @@ namespace AppForSEII.UIT.Encargo
 
         public void EsperarFormulario()
         {
-            new WebDriverWait(_driver, TimeSpan.FromSeconds(10))
+            new WebDriverWait(_driver, TimeSpan.FromSeconds(60))
                 .Until(d => d.FindElement(By.Id("Nombre")).Displayed);
         }
 

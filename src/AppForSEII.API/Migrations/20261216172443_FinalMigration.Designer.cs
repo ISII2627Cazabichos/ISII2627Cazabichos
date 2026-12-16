@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AppForSEII.API.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261202154600_FinalMigration")]
+    [Migration("20261216172443_FinalMigration")]
     partial class FinalMigration
     {
         /// <inheritdoc />

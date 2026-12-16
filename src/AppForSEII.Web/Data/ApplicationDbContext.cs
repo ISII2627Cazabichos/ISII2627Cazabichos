@@ -18,7 +18,8 @@ public class ApplicationDbContext(
         builder.Entity<ApplicationUser>()
             .HasDiscriminator<string>("Discriminator")
             .IsComplete(false)
-            .HasValue<ApplicationUser>("ApplicationUser");
+            .HasValue<ApplicationUser>("ApplicationUser")
+            .HasValue<Cliente>("Cliente");
     }
 }
 

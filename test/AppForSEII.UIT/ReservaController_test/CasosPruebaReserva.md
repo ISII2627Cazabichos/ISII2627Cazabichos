@@ -2,7 +2,7 @@
 
 ## Preparación
 
-Ejecutar API y Web con la base de datos de desarrollo y al menos una impresora y un cliente válidos. Definir `APPFORSEII_WEB_URL` si Web no usa `https://localhost:7229/`; definir `APPFORSEII_TEST_EMAIL` y `APPFORSEII_TEST_PASSWORD` para una cuenta de cliente de pruebas.
+Ejecutar API y Web con la base de datos de desarrollo. La API siembra un cliente y tres impresoras de prueba en `Development`. Las credenciales de prueba predeterminadas se pueden reemplazar con `APPFORSEII_TEST_EMAIL` y `APPFORSEII_TEST_PASSWORD`.
 
 Ejecutar desde la raíz:
 

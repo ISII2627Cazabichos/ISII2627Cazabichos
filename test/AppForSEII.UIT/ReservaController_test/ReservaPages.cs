@@ -18,6 +18,41 @@ public sealed class ReservaSeleccionPage(IWebDriver driver, ITestOutputHelper ou
 
     public void Abrir(string uri) => _driver.Navigate().GoToUrl($"{uri}reservas/seleccionar");
 
+    public void EsperarImpresorasCargadas()
+    {
+        var previousCount = 0;
+        var stableSince = DateTime.UtcNow;
+        Wait.Until(driver =>
+        {
+            try
+            {
+                var count = driver.FindElements(By.CssSelector("article.card")).Count;
+                var isLoading = driver.FindElements(By.CssSelector("[role='status']")).Count > 0;
+                if (isLoading || count == 0)
+                {
+                    previousCount = count;
+                    stableSince = DateTime.UtcNow;
+                    return false;
+                }
+
+                if (count != previousCount)
+                {
+                    previousCount = count;
+                    stableSince = DateTime.UtcNow;
+                    return false;
+                }
+
+                return DateTime.UtcNow - stableSince >= TimeSpan.FromSeconds(1);
+            }
+            catch (StaleElementReferenceException)
+            {
+                previousCount = 0;
+                stableSince = DateTime.UtcNow;
+                return false;
+            }
+        });
+    }
+
     public void FiltrarPorNombre(string nombre)
     {
         var filtro = _driver.FindElement(By.Id("filtro-nombre"));
@@ -26,7 +61,7 @@ public sealed class ReservaSeleccionPage(IWebDriver driver, ITestOutputHelper ou
     }
 
     public void AnadirPrimeraImpresora() =>
-        Impresoras.First().FindElement(By.CssSelector("button.btn-primary")).Click();
+        ClickWhenReady(By.CssSelector("article.card button.btn-primary"));
 
     public void CambiarTiempoPrimeraImpresora(string tiempo)
     {
@@ -43,32 +78,111 @@ public sealed class ReservaSeleccionPage(IWebDriver driver, ITestOutputHelper ou
         _driver.FindElement(By.CssSelector("button.btn-success")).Enabled;
 
     public void QuitarPrimeraImpresora() =>
-        _driver.FindElement(By.CssSelector("#tabla-impresoras-seleccionadas tbody button"))
-            .Click();
+        ClickWhenReady(By.CssSelector("#tabla-impresoras-seleccionadas tbody button"));
 
     public void Continuar() =>
-        _driver.FindElement(By.CssSelector("button.btn-success")).Click();
+        ClickWhenReady(By.CssSelector("button.btn-success"));
 
     public void EsperarSinResultados() =>
         Wait.Until(driver =>
             driver.FindElements(By.CssSelector("article.card")).Count == 0 &&
             driver.PageSource.Contains("No hay impresoras que coincidan", StringComparison.Ordinal));
+
+    private void ClickWhenReady(By locator)
+    {
+        Wait.Until(driver =>
+        {
+            try
+            {
+                var element = driver.FindElement(locator);
+                if (!element.Displayed || !element.Enabled)
+                    return false;
+
+                ((IJavaScriptExecutor)driver).ExecuteScript(
+                    "arguments[0].scrollIntoView({ block: 'center' }); arguments[0].click();",
+                    element);
+                return true;
+            }
+            catch (NoSuchElementException)
+            {
+                return false;
+            }
+            catch (StaleElementReferenceException)
+            {
+                return false;
+            }
+        });
+    }
 }
 
 public sealed class ReservaCrearPage(IWebDriver driver, ITestOutputHelper output)
     : PageObject(driver, output)
 {
-    public void IntroducirDireccion(string direccion) =>
-        _driver.FindElement(By.Id("direccion-facturacion")).SendKeys(direccion);
+    public void EsperarFormularioCargado()
+    {
+        var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+        var readySince = DateTime.UtcNow;
+        var wasReady = false;
+        wait.Until(driver =>
+        {
+            try
+            {
+                var button = driver.FindElements(By.Id("confirmar-reserva"))
+                    .FirstOrDefault(element => element.Displayed);
+                var isLoading = driver.FindElements(By.CssSelector("[role='status']")).Count > 0;
+                if (button is null || isLoading)
+                {
+                    wasReady = false;
+                    return false;
+                }
 
-    public void Confirmar() =>
-        _driver.FindElement(By.Id("confirmar-reserva")).Click();
+                if (!wasReady)
+                {
+                    wasReady = true;
+                    readySince = DateTime.UtcNow;
+                    return false;
+                }
+
+                return DateTime.UtcNow - readySince >= TimeSpan.FromSeconds(1);
+            }
+            catch (StaleElementReferenceException)
+            {
+                wasReady = false;
+                return false;
+            }
+        });
+    }
+
+    public void IntroducirNombre(string nombre) => IntroducirTexto("nombre-cliente", nombre);
+
+    public void IntroducirApellidos(string apellidos) =>
+        IntroducirTexto("apellidos-cliente", apellidos);
+
+    public void IntroducirDireccion(string direccion) =>
+        IntroducirTexto("direccion-facturacion", direccion);
+
+    public void Confirmar()
+    {
+        var button = _driver.FindElement(By.Id("confirmar-reserva"));
+        ((IJavaScriptExecutor)_driver).ExecuteScript(
+            "arguments[0].scrollIntoView({ block: 'center' }); arguments[0].click();",
+            button);
+    }
 
     public bool TieneErroresDeValidacion =>
-        _driver.FindElements(By.CssSelector(".validation-summary-errors")).Any();
+        _driver.FindElements(By.CssSelector(".validation-message"))
+            .Any(message => !string.IsNullOrWhiteSpace(message.Text));
 
     public void VolverASeleccion() =>
         _driver.FindElement(By.Id("modificar-seleccion")).Click();
+
+    private void IntroducirTexto(string id, string texto)
+    {
+        var campo = _driver.FindElement(By.Id(id));
+        campo.Clear();
+        campo.SendKeys(texto);
+        campo.SendKeys(Keys.Tab);
+    }
 }
 
 public sealed class ReservaDetallesPage(IWebDriver driver, ITestOutputHelper output)

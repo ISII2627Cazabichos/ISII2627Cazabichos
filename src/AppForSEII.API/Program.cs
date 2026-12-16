@@ -91,6 +91,12 @@ using (var scope = app.Services.CreateScope()) {
 
         //it sees the database
         SeedData.Initialize(db, scope.ServiceProvider, logger);
+        if (app.Environment.IsDevelopment())
+        {
+            SeedData.SeedReservaUIT(
+                db,
+                scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
+        }
     }
     catch (Exception ex) {
         logger.LogError(ex, "An error occurred seeding the DB.");

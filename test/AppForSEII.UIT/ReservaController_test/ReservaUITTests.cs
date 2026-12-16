@@ -7,6 +7,9 @@ namespace AppForSEII.UIT.ReservaController_test;
 
 public sealed class ReservaUITTests : UC_UIT
 {
+    private const string DefaultTestEmail = "reserva.uit@example.com";
+    private const string DefaultTestPassword = "ReservaUIT123!";
+
     public ReservaUITTests(ITestOutputHelper output) : base(output)
     {
     }
@@ -17,8 +20,7 @@ public sealed class ReservaUITTests : UC_UIT
         IniciarSesion();
         var pagina = new ReservaSeleccionPage(_driver, _output);
         pagina.Abrir(_URI);
-        new WebDriverWait(_driver, TimeSpan.FromSeconds(30))
-            .Until(driver => driver.FindElements(By.CssSelector("article.card")).Any());
+        pagina.EsperarImpresorasCargadas();
 
         Assert.NotEmpty(pagina.Impresoras);
         pagina.FiltrarPorNombre("sin-resultados-para-reserva");
@@ -34,8 +36,7 @@ public sealed class ReservaUITTests : UC_UIT
         IniciarSesion();
         var pagina = new ReservaSeleccionPage(_driver, _output);
         pagina.Abrir(_URI);
-        new WebDriverWait(_driver, TimeSpan.FromSeconds(30))
-            .Until(driver => driver.FindElements(By.CssSelector("article.card")).Any());
+        pagina.EsperarImpresorasCargadas();
 
         Assert.False(pagina.PuedeContinuar);
         pagina.AnadirPrimeraImpresora();
@@ -57,17 +58,17 @@ public sealed class ReservaUITTests : UC_UIT
         IniciarSesion();
         var seleccion = new ReservaSeleccionPage(_driver, _output);
         seleccion.Abrir(_URI);
-        new WebDriverWait(_driver, TimeSpan.FromSeconds(30))
-            .Until(driver => driver.FindElements(By.CssSelector("article.card")).Any());
+        seleccion.EsperarImpresorasCargadas();
         seleccion.AnadirPrimeraImpresora();
         new WebDriverWait(_driver, TimeSpan.FromSeconds(20))
             .Until(_ => seleccion.ImpresorasSeleccionadas == 1);
         seleccion.Continuar();
 
         var crear = new ReservaCrearPage(_driver, _output);
-        new WebDriverWait(_driver, TimeSpan.FromSeconds(20))
-            .Until(driver => driver.FindElement(By.Id("confirmar-reserva")).Displayed);
+        crear.EsperarFormularioCargado();
         crear.Confirmar();
+        new WebDriverWait(_driver, TimeSpan.FromSeconds(20))
+            .Until(_ => crear.TieneErroresDeValidacion);
 
         Assert.True(crear.TieneErroresDeValidacion);
         crear.VolverASeleccion();
@@ -83,21 +84,27 @@ public sealed class ReservaUITTests : UC_UIT
         IniciarSesion();
         var seleccion = new ReservaSeleccionPage(_driver, _output);
         seleccion.Abrir(_URI);
-        new WebDriverWait(_driver, TimeSpan.FromSeconds(30))
-            .Until(driver => driver.FindElements(By.CssSelector("article.card")).Any());
+        seleccion.EsperarImpresorasCargadas();
         seleccion.AnadirPrimeraImpresora();
         new WebDriverWait(_driver, TimeSpan.FromSeconds(20))
             .Until(_ => seleccion.ImpresorasSeleccionadas == 1);
         seleccion.Continuar();
 
         var crear = new ReservaCrearPage(_driver, _output);
-        new WebDriverWait(_driver, TimeSpan.FromSeconds(20))
-            .Until(driver => driver.FindElement(By.Id("confirmar-reserva")).Displayed);
+        crear.EsperarFormularioCargado();
+        crear.IntroducirNombre("Cliente UIT");
+        crear.IntroducirApellidos("Pruebas");
         crear.IntroducirDireccion("Calle de prueba 12");
         crear.Confirmar();
 
         new WebDriverWait(_driver, TimeSpan.FromSeconds(30))
-            .Until(driver => driver.Url.Contains("/reservas/detalles/", StringComparison.Ordinal));
+            .Until(driver =>
+                driver.Url.Contains("/reservas/detalles/", StringComparison.Ordinal) ||
+                driver.FindElements(By.CssSelector(".alert-danger, .validation-message"))
+                    .Any(element => !string.IsNullOrWhiteSpace(element.Text)));
+        Assert.True(
+            _driver.Url.Contains("/reservas/detalles/", StringComparison.Ordinal),
+            _driver.FindElement(By.TagName("body")).Text);
         var detalles = new ReservaDetallesPage(_driver, _output);
         detalles.EsperarCargado();
 
@@ -119,16 +126,21 @@ public sealed class ReservaUITTests : UC_UIT
 
     private void IniciarSesion()
     {
-        var email = Environment.GetEnvironmentVariable("APPFORSEII_TEST_EMAIL");
-        var password = Environment.GetEnvironmentVariable("APPFORSEII_TEST_PASSWORD");
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
-        {
-            throw new InvalidOperationException(
-                "Set APPFORSEII_TEST_EMAIL and APPFORSEII_TEST_PASSWORD to run functional tests.");
-        }
+        var configuredEmail = Environment.GetEnvironmentVariable("APPFORSEII_TEST_EMAIL");
+        var configuredPassword = Environment.GetEnvironmentVariable("APPFORSEII_TEST_PASSWORD");
+        var email = string.IsNullOrWhiteSpace(configuredEmail) ? DefaultTestEmail : configuredEmail;
+        var password = string.IsNullOrWhiteSpace(configuredPassword) ? DefaultTestPassword : configuredPassword;
 
         Perform_login(email, password);
-        new WebDriverWait(_driver, TimeSpan.FromSeconds(30))
-            .Until(driver => !driver.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase));
+        var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(15));
+        wait.Until(driver =>
+            !driver.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase) ||
+            driver.PageSource.Contains("Invalid login attempt", StringComparison.OrdinalIgnoreCase));
+
+        if (_driver.Url.Contains("/Account/Login", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                $"Test account login failed: {_driver.FindElement(By.TagName("body")).Text}");
+        }
     }
 }

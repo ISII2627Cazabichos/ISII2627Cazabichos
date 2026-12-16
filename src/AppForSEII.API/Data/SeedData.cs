@@ -289,6 +289,125 @@ namespace AppForSEII.API.Data
             dbContext.SaveChanges();
         }
 
+        public static void SeedReservaUIT(
+            ApplicationDbContext dbContext,
+            UserManager<ApplicationUser> userManager)
+        {
+            const string email = "reserva.uit@example.com";
+            var user = userManager.FindByNameAsync(email).Result;
+
+            if (user == null)
+            {
+                var cliente = new Cliente(
+                    "reserva-uit-3d",
+                    "Cliente",
+                    "Pruebas",
+                    email)
+                {
+                    EmailConfirmed = true,
+                    DireccionFacturacion = "Calle de prueba 12"
+                };
+                var result = userManager.CreateAsync(cliente, "ReservaUIT123!").Result;
+                if (!result.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Could not create reservation UIT user: {string.Join(", ", result.Errors.Select(error => error.Description))}");
+                }
+
+                user = cliente;
+            }
+
+            if (user is not Cliente)
+            {
+                var updatedRows = dbContext.Database.ExecuteSqlInterpolated(
+                    $"UPDATE [AspNetUsers] SET [Discriminator] = {"Cliente"} WHERE [Id] = {user.Id}");
+                if (updatedRows != 1)
+                {
+                    throw new InvalidOperationException(
+                        "Could not convert reservation UIT user to Cliente.");
+                }
+
+                dbContext.Entry(user).State = EntityState.Detached;
+                user = userManager.FindByNameAsync(email).Result
+                    ?? throw new InvalidOperationException("Reservation UIT user disappeared after conversion.");
+            }
+
+            user.Name = "Cliente";
+            user.Surname = "Pruebas";
+            ((Cliente)user).DireccionFacturacion = "Calle de prueba 12";
+            user.EmailConfirmed = true;
+            var updateResult = userManager.UpdateAsync(user).Result;
+            if (!updateResult.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    $"Could not update reservation UIT user: {string.Join(", ", updateResult.Errors.Select(error => error.Description))}");
+            }
+
+            var resetToken = userManager.GeneratePasswordResetTokenAsync(user).Result;
+            var passwordResult = userManager.ResetPasswordAsync(
+                user,
+                resetToken,
+                "ReservaUIT123!").Result;
+            if (!passwordResult.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    $"Could not reset reservation UIT user password: {string.Join(", ", passwordResult.Errors.Select(error => error.Description))}");
+            }
+
+            if (!userManager.IsInRoleAsync(user, "Customer").Result)
+            {
+                var result = userManager.AddToRoleAsync(user, "Customer").Result;
+                if (!result.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Could not assign reservation UIT role: {string.Join(", ", result.Errors.Select(error => error.Description))}");
+                }
+            }
+
+            var impresoras = new[]
+            {
+                new Impresora3D
+                {
+                    Nombre = "Prusa",
+                    Modelo = "MK4",
+                    Tipo = "Filamento",
+                    Descripcion = "Impresora FDM de prueba para reservas.",
+                    PrecioKilovatioHora = 0.20m,
+                    PrecioReserva = 4m
+                },
+                new Impresora3D
+                {
+                    Nombre = "Elegoo",
+                    Modelo = "Mars 4",
+                    Tipo = "Resina",
+                    Descripcion = "Impresora de resina de prueba para reservas.",
+                    PrecioKilovatioHora = 0.25m,
+                    PrecioReserva = 5m
+                },
+                new Impresora3D
+                {
+                    Nombre = "Bambu Lab",
+                    Modelo = "X1 Carbon",
+                    Tipo = "Filamento",
+                    Descripcion = "Impresora de prueba con calibración automática.",
+                    PrecioKilovatioHora = 0.30m,
+                    PrecioReserva = 6m
+                }
+            };
+
+            foreach (var impresora in impresoras)
+            {
+                if (!dbContext.Impresoras3D.Any(existing =>
+                        existing.Nombre == impresora.Nombre &&
+                        existing.Modelo == impresora.Modelo))
+                {
+                    dbContext.Impresoras3D.Add(impresora);
+                }
+            }
+
+            dbContext.SaveChanges();
+        }
+
         // =========================================================
         // PIEZAS 3D Y RELACIONES PIEZAMATERIAL
         // =========================================================

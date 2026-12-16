@@ -15,6 +15,49 @@ public sealed class ReservaUITTests : UC_UIT
     public ReservaUITTests(ITestOutputHelper output) : base(output)
     {
     }
+    //Exámen sprint 3
+    [Fact]
+    public void ExamenFiltroYBorrado()
+    {
+        IniciarSesion();
+    var seleccion = new ReservaSeleccionPage(_driver, _output);
+        seleccion.Abrir(_URI);
+        seleccion.EsperarImpresorasCargadas();
+        //1)Filtra por categoría
+        seleccion.FiltrarPorTipo("Resina");
+        //2)Añade la impresora por categoría
+        seleccion.AnadirPrimeraImpresora();
+        //limpiar filtro
+        seleccion.FiltrarPorTipo("");
+        seleccion.FiltrarPorNombre("");
+        //3)Filtrar por nombre
+        seleccion.FiltrarPorNombre("Prusa");
+        //4)Añade la impresora por nombre
+        seleccion.AnadirPrimeraImpresora();
+        //5)Borra la primera impresora
+        seleccion.QuitarPrimeraImpresora();
+        //verificar que queda 1
+        Assert.Equal(1, seleccion.ImpresorasSeleccionadas);
+        seleccion.Continuar();
+
+        var crear = new ReservaCrearPage(_driver, _output);
+    crear.EsperarFormularioCargado();
+    crear.IntroducirNombre("Cliente UIT");
+    crear.IntroducirApellidos("Pruebas");
+    crear.IntroducirDireccion("Calle de prueba 12");
+    crear.Confirmar();
+        //espera a la nueva página
+    new WebDriverWait(_driver, TimeSpan.FromSeconds(30)).Until(d => d.Url.Contains("/reservas/detalles/", StringComparison.Ordinal));
+    var detalles = new ReservaDetallesPage(_driver, _output);
+    detalles.EsperarCargado();
+    //verificaciones
+    Assert.Contains("Cliente UIT", detalles.Texto);
+    Assert.Contains("Pruebas", detalles.Texto);
+    Assert.Contains("Calle de prueba 12", detalles.Texto);
+    Assert.Contains("Precio total", detalles.Texto);
+    }
+    //fin exámen sprint 3
+
 
     [Fact]
     public void FiltrarImpresorasPorNombreSinCoincidencias()

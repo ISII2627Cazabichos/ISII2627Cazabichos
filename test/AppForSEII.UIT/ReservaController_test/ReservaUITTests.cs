@@ -6,6 +6,7 @@ using Xunit.Abstractions;
 namespace AppForSEII.UIT.ReservaController_test;
 //dotnet run --project src\AppForSEII.API\AppForSEII.API.csproj --launch-profile https
 //dotnet run --project src\AppForSEII.Web\AppForSEII.Web.csproj --launch-profile https
+//dotnet dev-certs https --trust
 public sealed class ReservaUITTests : UC_UIT
 {
     private const string DefaultTestEmail = "reserva.uit@example.com";
@@ -124,7 +125,7 @@ public sealed class ReservaUITTests : UC_UIT
 
         Assert.Contains("No se ha encontrado la reserva", detalles.Texto);
     }
-
+    
     private void IniciarSesion()
     {
         var configuredEmail = Environment.GetEnvironmentVariable("APPFORSEII_TEST_EMAIL");
